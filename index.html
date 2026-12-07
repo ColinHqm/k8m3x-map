@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="诡秘大地图" />
+  <title>诡秘世界大地图 · 手机随身版</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --blue: #3b82f6;
+      --ocean-inner: rgba(30, 58, 95, 0.42);
+      --ocean-outer: rgba(11, 18, 32, 0.85);
+      --land-stroke: #a89068;
+      --grid-color: rgba(148, 163, 184, 0.08);
+      --halo: #0f172a;
+    }
+    [data-theme="parchment"] {
+      --bg: #f4ebd8;
+      --surface: #fbf6ea;
+      --surface-2: #ede1c7;
+      --border: #d4c3a1;
+      --text: #2c2218;
+      --muted: #6b5b47;
+      --primary: #9a5b13;
+      --gold: #d97706;
+      --green: #059669;
+      --blue: #2563eb;
+      --ocean-inner: rgba(186, 214, 232, 0.55);
+      --ocean-outer: rgba(147, 188, 214, 0.65);
+      --land-stroke: #8c6d46;
+      --grid-color: rgba(107, 91, 71, 0.09);
+      --halo: #f4ebd8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 180px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 240px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 6px 10px 6px 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+    .search-box svg {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      max-height: 260px;
+      overflow-y: auto;
+      z-index: 60;
+      display: none;
+    }
+    .search-dropdown.open { display: block; }
+    .search-item {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 11px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover, .search-item:active { background: var(--surface-2); }
+    .search-item-title { font-size: 13px; font-weight: 600; }
+    .search-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .icon-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .icon-btn:active { opacity: 0.75; }
+
+    /* 图层筛选条 */
+    .filter-bar {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      z-index: 15;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .chip.active {
+      border-color: var(--primary);
+      color: var(--text);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .dot-b1 { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); display: inline-block; }
+    .dot-b2 { width: 8px; height: 8px; transform: rotate(45deg); background: var(--green); display: inline-block; }
+    .dot-ev { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35); display: inline-block; }
+
+    /* 主内容区 */
+    .main {
+      flex: 1;
+      display: flex;
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .map-stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .map-stage.dragging { cursor: grabbing; }
+    .map-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 浮动缩放工具 */
+    .zoom-controls {
+      position: absolute;
+      right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      z-index: 12;
+    }
+    .zoom-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .zoom-btn:active { background: var(--surface-2); }
+    .zoom-pct {
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 38px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .zoom-reset {
+      padding: 0 8px;
+      height: 30px;
+      border-radius: 7px;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 左下角图例（窄屏折叠为小提示） */
+    .legend-pill {
+      position: absolute;
+      left: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .legend-pill { display: none; }
+    }
+
+    /* 侧边栏（桌面在右侧，手机为底部上滑抽屉） */
+    .panel {
+      width: 360px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 30;
+    }
+    .panel-tabs {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px 0;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      font-weight: 700;
+      border-bottom-color: var(--primary);
+    }
+    .panel-close {
+      display: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 手机端底部抽屉样式 */
+    @media (max-width: 768px) {
+      .panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 62dvh;
+        max-height: 540px;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
+        transform: translateY(105%);
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .panel.mobile-open {
+        transform: translateY(0);
+      }
+      .panel-close { display: inline-block; }
+    }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .card-gold {
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-b1 { background: rgba(59, 130, 246, 0.16); color: var(--blue); border: 1px solid rgba(59, 130, 246, 0.35); }
+    .badge-b2 { background: rgba(16, 185, 129, 0.16); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-ev { background: rgba(245, 158, 11, 0.16); color: var(--gold); border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    .jump-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .jump-btn {
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .jump-btn:active { border-color: var(--primary); }
+
+    .timeline-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .timeline-btn:active { border-color: var(--gold); }
+
+    .btn-block {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* SVG 标记动效 */
+    .marker-group { cursor: pointer; }
+    /* 访问口令锁 */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1220 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-overlay.hidden { display: none; }
+    .lock-card {
+      width: 100%;
+      max-width: 320px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .lock-title { font-size: 16px; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
+    .lock-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+    .lock-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 18px;
+      letter-spacing: 0.3em;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .lock-input:focus { border-color: #38bdf8; }
+    .lock-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lock-btn:active { opacity: 0.85; }
+    .lock-err { font-size: 12px; color: #f87171; min-height: 18px; margin-top: 8px; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.78; }
+      75% { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .event-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.5s ease-out infinite;
+    }
+    .sea-label { font-style: italic; letter-spacing: 0.25em; pointer-events: none; }
+    .region-label { letter-spacing: 0.15em; pointer-events: none; }
+    .country-label { letter-spacing: 0.12em; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <!-- 访问口令锁遮罩（未解锁前遮蔽全部内容） -->
+  <div id="lockOverlay" class="lock-overlay">
+    <form id="lockForm" class="lock-card" autocomplete="off">
+      <div style="font-size:28px;margin-bottom:8px">🔒</div>
+      <div class="lock-title">请输入访问口令</div>
+      <div class="lock-sub">验证一次后本机将自动记住</div>
+      <input id="lockInput" class="lock-input" type="password" inputmode="numeric" maxlength="16" placeholder="••••" autofocus />
+      <button type="submit" class="lock-btn">解锁地图</button>
+      <div id="lockErr" class="lock-err"></div>
+    </form>
+  </div>
+
+  <div class="app" id="mainApp" style="visibility:hidden">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="12,6 14.5,12 12,18 9.5,12" fill="currentColor" opacity="0.28"/>
+            <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+          </svg>
+        </div>
+        <div style="min-width:0">
+          <div class="brand-title">诡秘世界大地图</div>
+          <div class="brand-sub">第一部事件 + 第二部纯地理（零剧透）</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="搜城市/海域/事件..." autocomplete="off" />
+          <div id="searchDropdown" class="search-dropdown"></div>
+        </div>
+        <button id="themeBtn" class="icon-btn" title="切换暗黑/羊皮纸模式">☀ 羊皮纸</button>
+        <button id="openPanelBtn" class="icon-btn">☰ 列表</button>
+      </div>
+    </header>
+
+    <!-- 图层筛选条 -->
+    <div class="filter-bar">
+      <button id="toggleBook1" class="chip active"><span class="dot-b1"></span>第一部地名</button>
+      <button id="toggleBook2" class="chip active"><span class="dot-b2"></span>第二部地名（无剧透）</button>
+      <button id="toggleEvents" class="chip active"><span class="dot-ev"></span>第一部大事件 (12)</button>
+    </div>
+
+    <!-- 主体 -->
+    <div class="main">
+      <div id="mapStage" class="map-stage">
+        <svg id="worldSvg" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="oceanGrad" cx="48%" cy="46%" r="65%">
+              <stop offset="0%" stop-color="var(--ocean-inner)" />
+              <stop offset="100%" stop-color="var(--ocean-outer)" />
+            </radialGradient>
+            <linearGradient id="northLandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#d6c5a3" stop-opacity="0.38" />
+              <stop offset="100%" stop-color="#b89f74" stop-opacity="0.30" />
+            </linearGradient>
+            <linearGradient id="southLandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c9b186" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#9e8253" stop-opacity="0.30" />
+            </linearGradient>
+            <linearGradient id="forsakenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4c1d95" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#1f2937" stop-opacity="0.46" />
+            </linearGradient>
+            <linearGradient id="westLandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#b45309" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#78350f" stop-opacity="0.36" />
+            </linearGradient>
+            <pattern id="gridPattern" width="80" height="80" patternUnits="userSpaceOnUse">
+              <path d="M 80 0 L 0 0 0 80" fill="none" stroke="var(--grid-color)" stroke-width="1"/>
+            </pattern>
+          </defs>
+
+          <g id="mapRoot">
+            <rect x="-500" y="-400" width="2600" height="1760" fill="url(#oceanGrad)" />
+            <rect x="0" y="0" width="1600" height="960" fill="url(#gridPattern)" />
+
+            <!-- 航海航线 -->
+            <g stroke="#94a3b8" stroke-opacity="0.32" stroke-width="1.3" stroke-dasharray="5 5" fill="none">
+              <path d="M 655 375 C 690 430, 735 460, 745 505 C 752 545, 710 595, 675 635" />
+              <path d="M 660 470 C 700 490, 725 500, 745 505 C 805 510, 865 465, 920 420" />
+              <path d="M 335 385 C 295 450, 320 535, 420 595 C 460 620, 445 660, 415 685" />
+              <path d="M 655 375 C 625 405, 595 420, 560 445 C 585 480, 625 495, 665 515" />
+            </g>
+
+            <!-- 北大陆 -->
+            <g>
+              <path d="M 275 110 C 350 75, 495 62, 620 82 C 710 95, 765 135, 775 190 C 782 230, 745 268, 720 295 C 735 330, 715 365, 675 388 C 640 408, 600 420, 558 430 C 515 438, 480 425, 445 432 C 395 442, 345 448, 300 420 C 260 395, 240 350, 255 305 C 245 255, 225 215, 240 165 C 248 135, 255 120, 275 110 Z"
+                    fill="url(#northLandGrad)" stroke="var(--land-stroke)" stroke-width="2" />
+              <path d="M 275 110 C 350 75, 495 62, 620 82 C 710 95, 765 135, 775 190 C 750 205, 685 215, 610 212 C 520 208, 425 202, 345 215 C 295 222, 260 215, 242 200 C 232 175, 248 128, 275 110 Z"
+                    fill="#64748b" fill-opacity="0.16" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <path d="M 242 200 C 260 215, 295 222, 345 215 C 400 208, 445 212, 470 245 C 478 280, 465 322, 445 352 C 395 365, 340 368, 295 348 C 258 332, 248 310, 255 305 C 245 260, 232 230, 242 200 Z"
+                    fill="#f59e0b" fill-opacity="0.13" stroke="#d97706" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <path d="M 295 348 C 340 368, 395 365, 445 352 C 455 385, 452 412, 445 432 C 395 442, 345 448, 300 420 C 268 400, 250 370, 255 335 C 268 340, 280 344, 295 348 Z"
+                    fill="#22c55e" fill-opacity="0.13" stroke="#16a34a" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <path d="M 445 352 C 465 322, 478 280, 470 245 C 505 235, 535 255, 540 295 C 544 335, 535 390, 522 430 C 495 434, 470 428, 445 432 C 452 412, 455 385, 445 352 Z"
+                    fill="#a855f7" fill-opacity="0.11" stroke="#9333ea" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="3 3"/>
+              <path d="M 522 430 C 535 390, 544 335, 540 295 C 535 255, 505 235, 470 245 C 480 218, 535 210, 610 212 C 685 215, 750 205, 775 190 C 782 230, 745 268, 720 295 C 735 330, 715 365, 675 388 C 640 408, 600 420, 558 430 Z"
+                    fill="#3b82f6" fill-opacity="0.14" stroke="#2563eb" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+              <!-- 山脉 -->
+              <g stroke="#927550" stroke-width="1.7" fill="none" opacity="0.88">
+                <path d="M 468 238 l 9 -14 l 9 14 M 484 244 l 10 -16 l 10 16 M 502 248 l 9 -14 l 9 14 M 518 242 l 8 -12 l 8 12" />
+                <path d="M 588 228 l 8 -12 l 8 12 M 604 238 l 9 -14 l 9 14 M 620 250 l 8 -12 l 8 12" />
+                <path d="M 332 340 l 8 -12 l 8 12 M 346 346 l 9 -13 l 9 13 M 362 342 l 7 -11 l 7 11" />
+              </g>
+              <!-- 河流 -->
+              <g stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.8" fill="none">
+                <path d="M 555 280 C 585 298, 615 320, 645 348 C 662 362, 672 372, 682 384" />
+                <path d="M 410 265 C 385 278, 360 284, 330 288 C 300 292, 275 296, 252 302" />
+              </g>
+
+              <text x="505" y="138" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.72" font-size="16" font-weight="700">弗 萨 克 帝 国</text>
+              <text x="360" y="255" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.72" font-size="15" font-weight="700">因蒂斯共和国</text>
+              <text x="645" y="305" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.75" font-size="15" font-weight="700">鲁 恩 王 国</text>
+              <text x="355" y="408" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.72" font-size="14" font-weight="700">费内波特王国</text>
+              <text x="496" y="340" text-anchor="middle" fill="var(--text)" opacity="0.62" font-size="12" font-weight="600">伦堡</text>
+              <text x="498" y="376" text-anchor="middle" fill="var(--text)" opacity="0.58" font-size="12">马锡 · 塞加尔</text>
+              <text x="505" y="218" text-anchor="middle" fill="#a88b63" font-size="12">霍纳奇斯山脉</text>
+              <text x="625" y="220" text-anchor="middle" fill="#a88b63" font-size="12">安曼达山脉</text>
+              <text x="356" y="362" text-anchor="middle" fill="#a88b63" font-size="12">皮拉埃斯山脉</text>
+              <text x="505" y="54" text-anchor="middle" class="region-label" fill="var(--text)" opacity="0.48" font-size="15" font-weight="700">北 大 陆</text>
+            </g>
+
+            <!-- 五海与群岛 -->
+            <g>
+              <g fill="#c9b186" fill-opacity="0.48" stroke="var(--land-stroke)" stroke-width="1.3">
+                <path d="M 732 495 C 745 488, 762 496, 758 510 C 752 520, 735 518, 728 508 Z" />
+                <ellipse cx="776" cy="518" rx="9" ry="6" />
+                <ellipse cx="722" cy="524" rx="7" ry="5" />
+                <ellipse cx="818" cy="492" rx="14" ry="9" />
+              </g>
+              <path d="M 902 405 C 920 392, 946 402, 942 422 C 936 438, 910 436, 898 422 Z"
+                    fill="#c9b186" fill-opacity="0.45" stroke="var(--land-stroke)" stroke-width="1.4"/>
+              <g fill="#c9b186" fill-opacity="0.45" stroke="var(--land-stroke)" stroke-width="1.2">
+                <ellipse cx="848" cy="315" rx="13" ry="8" />
+                <ellipse cx="872" cy="328" rx="8" ry="5" />
+                <ellipse cx="485" cy="520" rx="12" ry="7" />
+                <ellipse cx="645" cy="532" rx="10" ry="6" />
+                <ellipse cx="578" cy="542" rx="9" ry="5.5" />
+                <ellipse cx="222" cy="488" rx="12" ry="7" />
+                <ellipse cx="242" cy="502" rx="8" ry="5" />
+              </g>
+
+              <text x="875" y="255" text-anchor="middle" class="sea-label" fill="var(--primary)" opacity="0.72" font-size="16" font-weight="600">苏 尼 亚 海</text>
+              <text x="612" y="486" text-anchor="middle" class="sea-label" fill="var(--primary)" opacity="0.72" font-size="15" font-weight="600">狂 暴 海</text>
+              <text x="195" y="388" text-anchor="middle" class="sea-label" fill="var(--primary)" opacity="0.72" font-size="15" font-weight="600">迷 雾 海</text>
+              <text x="215" y="640" text-anchor="middle" class="sea-label" fill="var(--primary)" opacity="0.62" font-size="14" font-weight="600">间 海</text>
+              <text x="762" y="544" text-anchor="middle" fill="var(--text)" opacity="0.62" font-size="12">罗思德群岛</text>
+            </g>
+
+            <!-- 南大陆 -->
+            <g>
+              <path d="M 435 588 C 495 575, 585 582, 665 605 C 730 624, 775 668, 768 725 C 760 792, 708 862, 632 895 C 565 924, 488 912, 442 862 C 395 812, 378 738, 392 668 C 400 628, 412 595, 435 588 Z"
+                    fill="url(#southLandGrad)" stroke="var(--land-stroke)" stroke-width="2" />
+              <path d="M 575 590 C 625 595, 675 608, 725 638 C 765 668, 772 708, 762 745 C 715 760, 645 752, 585 740 C 578 688, 576 635, 575 590 Z"
+                    fill="#3b82f6" fill-opacity="0.11" stroke="#2563eb" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <path d="M 435 588 C 482 578, 532 582, 575 590 C 576 635, 578 688, 585 740 C 520 748, 445 745, 392 715 C 388 675, 400 608, 435 588 Z"
+                    fill="#f59e0b" fill-opacity="0.11" stroke="#d97706" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <path d="M 575 588 C 572 642, 580 692, 588 748 C 594 790, 580 835, 560 872"
+                    stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2" fill="none" />
+
+              <text x="665" y="675" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.72" font-size="14" font-weight="700">东 拜 朗</text>
+              <text x="485" y="675" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.72" font-size="14" font-weight="700">西 拜 朗</text>
+              <text x="572" y="815" text-anchor="middle" class="country-label" fill="var(--text)" opacity="0.68" font-size="14" font-weight="700">高地王国 / 巴拉姆旧土</text>
+              <text x="598" y="728" text-anchor="start" fill="var(--primary)" opacity="0.8" font-size="12">帕斯河</text>
+              <text x="572" y="938" text-anchor="middle" class="region-label" fill="var(--text)" opacity="0.48" font-size="15" font-weight="700">南 大 陆</text>
+            </g>
+
+            <!-- 东大陆 · 神弃之地 -->
+            <g>
+              <path d="M 1030 140 C 1120 105, 1240 120, 1300 185 C 1345 235, 1352 330, 1335 425 C 1318 520, 1320 625, 1270 705 C 1222 780, 1120 805, 1045 758 C 990 722, 995 635, 1020 555 C 1038 495, 1005 425, 998 350 C 992 270, 995 162, 1030 140 Z"
+                    fill="url(#forsakenGrad)" stroke="#7c3aed" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="7 4" />
+              <path d="M 982 145 C 962 320, 965 550, 992 750"
+                    fill="none" stroke="#a78bfa" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="3 6" />
+              <text x="1165" y="108" text-anchor="middle" class="region-label" fill="#a78bfa" font-size="15" font-weight="700">东大陆 · 神弃之地</text>
+              <text x="1165" y="130" text-anchor="middle" fill="var(--muted)" font-size="12">（无日永恒黑夜 · 闪电劈裂之域）</text>
+            </g>
+
+            <!-- 西大陆 -->
+            <g>
+              <path d="M 1425 220 C 1485 188, 1555 205, 1580 265 C 1595 365, 1592 520, 1575 635 C 1555 715, 1480 735, 1430 690 C 1398 655, 1405 565, 1412 465 C 1418 370, 1395 250, 1425 220 Z"
+                    fill="url(#westLandGrad)" stroke="#d97706" stroke-opacity="0.75" stroke-width="2" stroke-dasharray="6 4" />
+              <path d="M 1388 210 C 1372 370, 1375 540, 1396 705"
+                    fill="none" stroke="#f59e0b" stroke-opacity="0.6" stroke-width="2.5" stroke-dasharray="8 4" />
+              <text x="1502" y="425" text-anchor="middle" class="region-label" fill="#f59e0b" font-size="15" font-weight="700">西 大 陆</text>
+              <text x="1502" y="448" text-anchor="middle" fill="var(--muted)" font-size="12">（源质封印之地）</text>
+            </g>
+
+            <!-- 罗盘 -->
+            <g transform="translate(115, 835)" opacity="0.55" pointer-events="none">
+              <circle cx="0" cy="0" r="46" fill="none" stroke="var(--text)" stroke-width="1" stroke-dasharray="2 3"/>
+              <circle cx="0" cy="0" r="34" fill="none" stroke="var(--text)" stroke-width="1"/>
+              <polygon points="0,-42 7,-7 0,0 -7,-7" fill="#f59e0b"/>
+              <polygon points="0,42 7,7 0,0 -7,7" fill="var(--text)" opacity="0.35"/>
+              <polygon points="42,0 7,7 0,0 7,-7" fill="var(--text)" opacity="0.35"/>
+              <polygon points="-42,0 -7,7 0,0 -7,-7" fill="var(--text)" opacity="0.35"/>
+              <text x="0" y="-50" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">N</text>
+              <text x="0" y="60" text-anchor="middle" fill="var(--text)" font-size="12">S</text>
+              <text x="54" y="4" text-anchor="middle" fill="var(--text)" font-size="12">E</text>
+              <text x="-54" y="4" text-anchor="middle" fill="var(--text)" font-size="12">W</text>
+            </g>
+
+            <g id="markersLayer"></g>
+          </g>
+        </svg>
+
+        <!-- 桌面图例 -->
+        <div class="legend-pill">
+          <span><span class="dot-b1"></span> 第一部</span>
+          <span><span class="dot-b2"></span> 第二部(纯地理)</span>
+          <span><span class="dot-ev"></span> 第一部大事件</span>
+        </div>
+
+        <!-- 缩放控制 -->
+        <div class="zoom-controls">
+          <button id="zoomOutBtn" class="zoom-btn" aria-label="缩小">−</button>
+          <span id="zoomLabel" class="zoom-pct">100%</span>
+          <button id="zoomInBtn" class="zoom-btn" aria-label="放大">+</button>
+          <button id="resetViewBtn" class="zoom-reset">重置</button>
+        </div>
+      </div>
+
+      <!-- 侧栏 / 手机底部抽屉 -->
+      <aside id="sidePanel" class="panel">
+        <div class="panel-tabs">
+          <button id="tabDetail" class="tab-btn active">地点详情</button>
+          <button id="tabTimeline" class="tab-btn">第一部大事件 (12)</button>
+          <button id="closePanelBtn" class="panel-close">收起</button>
+        </div>
+        <div id="detailPane" class="panel-body"></div>
+        <div id="timelinePane" class="panel-body" style="display:none"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const PLACES = [
+      {
+        id: "backlund", name: "贝克兰德", region: "北大陆 · 鲁恩王国", book: "both", type: "capital", x: 642, y: 348,
+        desc: "鲁恩王国首都，被誉为“万都之都”，塔索克河穿城而过。由皇后区、乔伍德区、东区、桥区、圣乔治区、希尔斯顿区等组成，是蒸汽工业与超凡暗流最密集的中心。",
+        events: [
+          { vol: "第二卷 · 无面人", title: "贝克兰德大雾霾事件", summary: "1349年末，因斯·赞格威尔、王室与极光会暗中推动阴谋，致命大雾霾笼罩贝克兰德东区与码头区。克莱恩以“夏洛克·莫里亚蒂”身份破坏关键环节，随后假死谢幕，化名格尔曼·斯帕罗远走海上。" },
+          { vol: "第四卷 · 不死者", title: "击杀因斯·赞格威尔，廷根大仇得报", summary: "克莱恩联手伦纳德、戴莉女士与“红天使”恶灵，于贝克兰德郊外设局围杀手持0-08的幕后黑手因斯·赞格威尔，夺回封印物，为廷根市的邓恩队长与牺牲队友复仇。" },
+          { vol: "第五卷 · 红祭司", title: "破坏乔治三世黑皇帝晋升仪式", summary: "世界大战爆发期间，鲁恩国王乔治三世企图借战争与秘密陵寝晋升序列0“黑皇帝”。克莱恩联合多方摧毁陵寝阻止其成神，但随后遭阿蒙捕获并被带入神弃之地。" },
+          { vol: "第八卷 · 愚者", title: "源堡终局之战：愚者胜错误", summary: "克莱恩晋升“愚者”后，在贝克兰德上空的源堡内与双途径真神阿蒙展开概念级决战，以“超新星”与守护人性的信念击溃阿蒙，随后陷入沉睡以对抗天尊复苏。" }
+        ]
+      },
+      {
+        id: "tingen", name: "廷根市", region: "北大陆 · 鲁恩王国 · 阿霍瓦郡", book: "book1", type: "city", x: 562, y: 292,
+        desc: "鲁恩王国阿霍瓦郡的大学城，塔索克河上游支流流经此地，拥有廷根大学与霍伊大学，是第一部故事的起点。",
+        events: [
+          { vol: "第一卷 · 小丑", title: "克莱恩苏醒与加入值夜者", summary: "1349年6月28日，周明瑞穿越至克莱恩·莫雷蒂身上，加入黑夜教会值夜者小队，并首次拉人进入灰雾之上创立“塔罗会”。" },
+          { vol: "第一卷 · 小丑", title: "黑荆棘安保公司决战（梅高欧丝事件）", summary: "面对被0-08引导而来的真实造物主子嗣，邓恩·史密斯与克莱恩舍命阻止邪神降临。克莱恩借灰雾复活后以小丑装扮告别兄妹，独自奔赴贝克兰德。" }
+        ]
+      },
+      { id: "priz", name: "普利兹港", region: "北大陆 · 鲁恩王国 · 米德希尔郡", book: "book1", type: "port", x: 668, y: 376, desc: "贝克兰德的外港，鲁恩王国皇家海军重要基地，通往苏尼亚海与狂暴海的咽喉要道。" },
+      { id: "enmat", name: "恩马特港", region: "北大陆 · 鲁恩王国 · 米德希尔郡", book: "book1", type: "port", x: 696, y: 318, desc: "距离廷根市最近的出海港口，鲁恩东部重要的商贸与渔业港。" },
+      {
+        id: "disi", name: "迪西海湾 / 乌托邦", region: "北大陆 · 鲁恩王国 · 迪西郡", book: "book1", type: "city", x: 566, y: 422,
+        desc: "鲁恩王国南部的重工业与海港重镇，毗邻狂暴海北缘；第一部中克莱恩曾在其沿海航线旁凭空构筑起秘偶港口城镇“乌托邦”。",
+        events: [
+          { vol: "第七卷 · 倒吊人", title: "建立秘偶城镇“乌托邦”", summary: "克莱恩为消化“诡秘侍者”魔药，在迪西海湾航线沿岸建立了一座全员皆为秘偶的海港小镇“乌托邦”，化解正神教会与查拉图试探并晋升序列1。" }
+        ]
+      },
+      { id: "constant", name: "康斯顿市", region: "北大陆 · 鲁恩王国", book: "book1", type: "city", x: 608, y: 386, desc: "鲁恩王国南部的工业与军事枢纽，连接贝克兰德与迪西海湾的重要陆路节点。" },
+      { id: "white_maple", name: "白枫宫", region: "北大陆 · 鲁恩王国 · 贝克兰德近郊", book: "both", type: "landmark", x: 622, y: 332, desc: "鲁恩王室奥古斯都家族的著名行宫与庄园，位于贝克兰德郊外。" },
+      {
+        id: "hornacis", name: "霍纳奇斯主峰", region: "北大陆 · 霍纳奇斯山脉", book: "both", type: "landmark", x: 494, y: 238,
+        desc: "横亘于北大陆中部的巍峨山脉，主峰之巅矗立着古老的安提哥努斯家族宫殿，也是占卜家途径高序列绕不开的宿命之地。",
+        events: [
+          { vol: "第八卷 · 愚者", title: "霍纳奇斯主峰成神之战", summary: "克莱恩登顶霍纳奇斯主峰，窃取半疯的安提哥努斯先祖命运，抵御阿蒙与多方神战干扰，最终于灰雾之上成功晋升序列0“愚者”。" }
+        ]
+      },
+      { id: "trier", name: "特里尔（含第四纪特里尔）", region: "北大陆 · 因蒂斯共和国", book: "both", type: "capital", x: 356, y: 284, desc: "因蒂斯共和国首都，“时尚与浪漫之都”，塞伦佐河穿城而过。地下深处保留着庞大古老的“第四纪特里尔”地下遗迹与墓穴网络。" },
+      { id: "cordu", name: "科尔杜村", region: "北大陆 · 因蒂斯 · 莱斯顿省达列日地区", book: "book2", type: "village", x: 344, y: 332, desc: "位于因蒂斯南部莱斯顿省、皮拉埃斯山脉北麓的宁静山村，周边以牧羊和农耕为主，步行半日可达山下的达列日镇。" },
+      { id: "bigorre", name: "比戈尔", region: "北大陆 · 因蒂斯 · 莱斯顿省", book: "book2", type: "city", x: 386, y: 326, desc: "因蒂斯共和国莱斯顿省的省府，区域内的行政、商业与交通中心。" },
+      { id: "gatti_port", name: "加蒂港", region: "北大陆 · 因蒂斯 · 上滨海省", book: "book2", type: "port", x: 266, y: 298, desc: "因蒂斯上滨海省的沿海港口，面向迷雾海，铁路与海运交汇。" },
+      { id: "santa_port", name: "桑塔港 & 米洛村", region: "北大陆 · 加亚省沿海（迷雾海沿岸）", book: "book2", type: "port", x: 282, y: 358, desc: "位于加亚省海岸的港口城市，临近迷雾海，保留着独特的海祭与花船传统；周边坐落着米洛村等海滨村落。" },
+      { id: "champagne", name: "香槟省", region: "北大陆 · 因蒂斯共和国", book: "both", type: "city", x: 416, y: 274, desc: "因蒂斯共和国东部重要省份，以盛产葡萄酒和起泡酒闻名北大陆。" },
+      { id: "st_millom", name: "圣密隆", region: "北大陆 · 弗萨克帝国", book: "both", type: "capital", x: 520, y: 158, desc: "弗萨克帝国首都，北方凛冬帝国的政治与军事心脏，战神教会重要中心之一。" },
+      { id: "feynapotter", name: "费内波特城", region: "北大陆 · 费内波特王国", book: "both", type: "capital", x: 348, y: 396, desc: "费内波特王国首都，大地母神教会总部所在，北大陆重要的农业与丰饶之都。" },
+      { id: "lenzburg", name: "伦堡", region: "北大陆 · 中部三国", book: "both", type: "capital", x: 496, y: 312, desc: "知识与智慧之神教会总部所在国，以严谨学术氛围和众多大学闻名，地处缓冲地带。" },
+      {
+        id: "bayam", name: "拜亚姆", region: "狂暴海 · 罗思德群岛", book: "both", type: "port", x: 745, y: 505,
+        desc: "罗思德群岛首府，狂暴海最繁华的自由贸易与殖民港口，风暴教会、反抗军与海神信徒交汇的枢纽。",
+        events: [
+          { vol: "第三卷 · 旅行家", title: "海神陨落与“格尔曼·斯帕罗”传奇", summary: "克莱恩化名“疯狂冒险家”格尔曼·斯帕罗活跃于拜亚姆与狂暴海，击杀堕落海神卡维图瓦并接管海神信仰，猎杀多名海盗将军，威震五海。" }
+        ]
+      },
+      {
+        id: "bansy", name: "班西港", region: "狂暴海航线", book: "both", type: "port", x: 662, y: 468,
+        desc: "曾是普利兹港前往拜亚姆的必经中转港，终年雾气弥漫、风俗诡异。",
+        events: [
+          { vol: "第三卷 · 旅行家", title: "班西港诡异之夜", summary: "克莱恩途经班西港时撞破当地诡异习俗与天象异变，协助封印危机后，班西港被风暴教会以雷霆彻底抹平。" }
+        ]
+      },
+      { id: "new_silver", name: "新白银城 & 新月城", region: "苏尼亚海 · 罗思德群岛东侧", book: "both", type: "city", x: 818, y: 492, desc: "第一部末尾白银城与月城幸存者迁出神弃之地后建立的新家园，亦是“愚者”教会的圣地与总部所在。" },
+      { id: "sonia_island", name: "苏尼亚岛", region: "苏尼亚海", book: "both", type: "landmark", x: 920, y: 416, desc: "苏尼亚海中的大型岛屿，留存着第二纪精灵古国遗迹，是海盗王者与探险家出没之地。" },
+      { id: "gargas", name: "加尔加斯群岛", region: "苏尼亚海", book: "book1", type: "port", x: 856, y: 318, desc: "苏尼亚海中北部群岛，商船补给点与海盗活动频繁区域。" },
+      { id: "damir", name: "达米尔港 / 托斯卡特", region: "狂暴海", book: "book1", type: "port", x: 645, y: 532, desc: "狂暴海南部的重要海港与岛屿节点，连接鲁恩南岸与罗思德群岛。" },
+      { id: "oravi", name: "奥拉维岛", region: "狂暴海与迷雾海交界", book: "both", type: "port", x: 485, y: 520, desc: "迷雾海与狂暴海交界处的重要岛屿，流传着诸多关于罗塞尔大帝与海盗宝藏的传说。" },
+      { id: "hunt_island", name: "汉特岛", region: "狂暴海", book: "book2", type: "landmark", x: 578, y: 542, desc: "狂暴海中的一座偏远岛屿，海员间流传着关于此岛的古老传闻。" },
+      { id: "fog_islands", name: "迷雾海群岛", region: "迷雾海", book: "book2", type: "landmark", x: 230, y: 494, desc: "散落在迷雾海深处的群岛带，常年被海雾笼罩，航线复杂。" },
+      { id: "berens", name: "贝伦斯港", region: "南大陆 · 西拜朗最北端", book: "both", type: "port", x: 452, y: 598, desc: "西拜朗最北端的重要门户港口，因蒂斯通往南大陆殖民地的主要登陆点。" },
+      { id: "pylos", name: "派洛斯港", region: "南大陆 · 西拜朗", book: "book2", type: "port", x: 416, y: 652, desc: "位于贝伦斯港西南方向的西拜朗海港城市，拥有繁忙的沿岸航运与码头区。" },
+      { id: "banamo", name: "巴纳摩港 / 法林港", region: "南大陆 · 西部沿海", book: "book2", type: "port", x: 412, y: 734, desc: "南大陆沿海航线上的海港城镇群，海盗、走私者与冒险船只常在此停靠补给。" },
+      { id: "east_balam_southwell", name: "南威尔 / 东拜朗首府", region: "南大陆 · 东拜朗", book: "book1", type: "city", x: 682, y: 632, desc: "鲁恩王国在东拜朗的殖民核心与港口区域，反抗组织、灵教团与玫瑰学派暗中角力的舞台。" },
+      { id: "dutan", name: "都坦 / 高地腹地", region: "南大陆 · 巴拉姆旧土", book: "book1", type: "city", x: 565, y: 782, desc: "南大陆深处的古老城邦，与第四纪冥皇/死神后裔艾格斯家族有着深厚渊源。" },
+      { id: "silver_city", name: "白银城（旧址）", region: "东大陆 · 神弃之地", book: "both", type: "city", x: 1122, y: 455, desc: "在神弃之地永恒黑夜中独自坚守两千多年的古老城邦，“太阳”戴里克·伯格的故乡。" },
+      { id: "moon_city", name: "月城（旧址）", region: "东大陆 · 神弃之地", book: "both", type: "city", x: 1175, y: 575, desc: "神弃之地另一座人类幸存者聚落，大祭司尼姆率众顽强求生，最终与白银城一同重见天日。" },
+      {
+        id: "giant_court", name: "巨人王庭", region: "东大陆 · 神弃之地边缘", book: "both", type: "landmark", x: 1038, y: 355,
+        desc: "第二纪巨人王奥尔米尔的巍峨神殿，矗立在凝固的黄昏之中，是神弃之地通往外界的出口。",
+        events: [
+          { vol: "第六卷 · 逐光者", title: "推开巨人王庭大门，白银城重见光明", summary: "克莱恩与白银城首席科林·伊利亚特、洛薇雅长老及月城众人攻入巨人王庭，直面暗天使萨斯利尔，以首席牺牲换来大门开启，阳光重洒神弃之地。" }
+        ]
+      },
+      {
+        id: "chernobyl", name: "切尔诺贝利", region: "东大陆 · 神弃之地深处", book: "both", type: "landmark", x: 1235, y: 278,
+        desc: "深藏于神弃之地东北部的废墟与深渊，铭刻着第一纪元与旧日时代的终极秘密。",
+        events: [
+          { vol: "第六卷 · 逐光者", title: "切尔诺贝利真相揭晓", summary: "被阿蒙押送的克莱恩在逃亡途中抵达此处，亲眼见到熟悉的现代文字与废墟，彻底证实这里是大灾变数千年后的未来地球。" }
+        ]
+      },
+      { id: "west_continent_pin", name: "西大陆（封印之地）", region: "极西 / 源质封印区", book: "both", type: "landmark", x: 1502, y: 495, desc: "被古老存在以强大屏障与外界彻底隔绝的神秘大陆，第一部中已知绝大多数“源质”都被封印在这片土地之上。" }
+    ];
+
+    const TIMELINE_EVENTS = [
+      { placeId: "tingen", vol: "第一卷 · 小丑", title: "克莱恩苏醒与创立塔罗会", city: "廷根市", summary: "周明瑞穿越为克莱恩·莫雷蒂，加入黑夜教会值夜者小队，于灰雾之上召开首次塔罗会。" },
+      { placeId: "tingen", vol: "第一卷 · 小丑", title: "黑荆棘安保公司决战", city: "廷根市", summary: "邓恩队长与克莱恩舍命阻止真实造物主子嗣降临；克莱恩复活后化身小丑告别兄妹。" },
+      { placeId: "backlund", vol: "第二卷 · 无面人", title: "贝克兰德大雾霾事件", city: "贝克兰德", summary: "夏洛克·莫里亚蒂破局大雾霾阴谋，随后假死谢幕，改头换面踏上海上之旅。" },
+      { placeId: "bansy", vol: "第三卷 · 旅行家", title: "班西港诡异之夜", city: "班西港", summary: "格尔曼·斯帕罗揭开班西港禁忌秘密，风暴教会随后将此港从地图抹平。" },
+      { placeId: "bayam", vol: "第三卷 · 旅行家", title: "海神陨落与疯狂冒险家成名", city: "拜亚姆", summary: "击杀堕落海神卡维图瓦、接管海神信仰，并接连猎杀海盗将军，威震五海。" },
+      { placeId: "backlund", vol: "第四卷 · 不死者", title: "击杀因斯·赞格威尔", city: "贝克兰德", summary: "联手伦纳德、戴莉女士与红天使恶灵手刃幕后黑手，夺回0-08，告慰廷根英灵。" },
+      { placeId: "backlund", vol: "第五卷 · 红祭司", title: "破坏乔治三世黑皇帝仪式", city: "贝克兰德", summary: "摧毁王室陵寝阻止乔治三世成神，却遭阿蒙突袭捕获并被带往神弃之地。" },
+      { placeId: "chernobyl", vol: "第六卷 · 逐光者", title: "切尔诺贝利真相揭晓", city: "切尔诺贝利", summary: "在神弃之地深处亲眼证实此界实为历经大灾变后的未来地球。" },
+      { placeId: "giant_court", vol: "第六卷 · 逐光者", title: "开启巨人王庭大门", city: "巨人王庭", summary: "携手白银城首席与月城众人攻克巨人王庭，阳光重临大地，白银城迁往罗思德群岛。" },
+      { placeId: "disi", vol: "第七卷 · 倒吊人", title: "建立秘偶城镇“乌托邦”", city: "迪西海湾/乌托邦", summary: "以整座秘偶城镇扮演“诡秘侍者”，化解正神与查拉图试探，晋升序列1。" },
+      { placeId: "hornacis", vol: "第八卷 · 愚者", title: "霍纳奇斯主峰成神之战", city: "霍纳奇斯主峰", summary: "登顶主峰窃取安提哥努斯先祖命运，抵挡多方神战干扰，成功晋升序列0“愚者”。" },
+      { placeId: "backlund", vol: "第八卷 · 愚者", title: "源堡终局之战：愚者胜错误", city: "贝克兰德/源堡", summary: "在源堡内以超新星与人性信念击溃双途径真神阿蒙，随后沉睡对抗天尊复苏。" }
+    ];
+
+    const state = {
+      showBook1: true,
+      showBook2: true,
+      showEvents: true,
+      selectedId: null,
+      scale: 1,
+      tx: 0,
+      ty: 0,
+      theme: "dark"
+    };
+
+    const svg = document.getElementById("worldSvg");
+    const mapRoot = document.getElementById("mapRoot");
+    const mapStage = document.getElementById("mapStage");
+    const markersLayer = document.getElementById("markersLayer");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const sidePanel = document.getElementById("sidePanel");
+    const detailPane = document.getElementById("detailPane");
+    const timelinePane = document.getElementById("timelinePane");
+    const searchInput = document.getElementById("searchInput");
+    const searchDropdown = document.getElementById("searchDropdown");
+
+    function applyTransform() {
+      mapRoot.setAttribute("transform", `translate(${state.tx}, ${state.ty}) scale(${state.scale})`);
+      zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
+    }
+
+    function screenToSvg(clientX, clientY) {
+      const rect = svg.getBoundingClientRect();
+      const vbRatio = 1600 / 960;
+      const rectRatio = rect.width / rect.height;
+      let renderW, renderH, offsetX, offsetY;
+      if (rectRatio > vbRatio) {
+        renderH = rect.height;
+        renderW = renderH * vbRatio;
+        offsetX = (rect.width - renderW) / 2;
+        offsetY = 0;
+      } else {
+        renderW = rect.width;
+        renderH = renderW / vbRatio;
+        offsetX = 0;
+        offsetY = (rect.height - renderH) / 2;
+      }
+      return {
+        x: ((clientX - rect.left - offsetX) / renderW) * 1600,
+        y: ((clientY - rect.top - offsetY) / renderH) * 960,
+        scaleX: 1600 / renderW,
+        scaleY: 960 / renderH
+      };
+    }
+
+    function zoomAt(factor, cx = 800, cy = 480) {
+      const next = Math.min(4.0, Math.max(0.65, state.scale * factor));
+      const ratio = next / state.scale;
+      state.tx = cx - (cx - state.tx) * ratio;
+      state.ty = cy - (cy - state.ty) * ratio;
+      state.scale = next;
+      applyTransform();
+    }
+
+    function focusPlace(place) {
+      const targetScale = Math.max(state.scale, window.innerWidth <= 768 ? 1.85 : 1.55);
+      state.scale = targetScale;
+      state.tx = 800 - place.x * targetScale;
+      state.ty = (window.innerWidth <= 768 ? 360 : 480) - place.y * targetScale;
+      applyTransform();
+    }
+
+    function resetView() {
+      state.scale = window.innerWidth <= 768 ? 1.25 : 1;
+      state.tx = window.innerWidth <= 768 ? -140 : 0;
+      state.ty = window.innerWidth <= 768 ? -40 : 0;
+      applyTransform();
+    }
+
+    // 渲染标记
+    function renderMarkers() {
+      markersLayer.innerHTML = "";
+      PLACES.forEach(place => {
+        const hasEvents = Array.isArray(place.events) && place.events.length > 0;
+        const isBook2Only = place.book === "book2";
+        let visible = false;
+        if (isBook2Only && state.showBook2) visible = true;
+        if (!isBook2Only && state.showBook1) visible = true;
+        if (hasEvents && state.showEvents) visible = true;
+        if (!visible) return;
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "marker-group");
+        g.setAttribute("transform", `translate(${place.x}, ${place.y})`);
+
+        // 扩大手机触摸点击热区（透明圆）
+        const hit = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        hit.setAttribute("r", "18");
+        hit.setAttribute("fill", "transparent");
+        g.appendChild(hit);
+
+        const isSel = state.selectedId === place.id;
+        if (hasEvents && state.showEvents) {
+          const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          pulse.setAttribute("r", isSel ? "14" : "10");
+          pulse.setAttribute("fill", "#f59e0b");
+          pulse.setAttribute("class", "event-pulse");
+          g.appendChild(pulse);
+        }
+        if (isSel) {
+          const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          ring.setAttribute("r", "13");
+          ring.setAttribute("fill", "none");
+          ring.setAttribute("stroke", "var(--primary)");
+          ring.setAttribute("stroke-width", "2.4");
+          g.appendChild(ring);
+        }
+
+        if (isBook2Only) {
+          const d = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          d.setAttribute("x", "-5.5"); d.setAttribute("y", "-5.5");
+          d.setAttribute("width", "11"); d.setAttribute("height", "11");
+          d.setAttribute("transform", "rotate(45)");
+          d.setAttribute("fill", "#10b981"); d.setAttribute("stroke", "#064e3b"); d.setAttribute("stroke-width", "1.5");
+          g.appendChild(d);
+        } else if (hasEvents && state.showEvents) {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("r", place.type === "capital" ? "8" : "6.8");
+          c.setAttribute("fill", "#f59e0b"); c.setAttribute("stroke", "#78350f"); c.setAttribute("stroke-width", "1.6");
+          g.appendChild(c);
+          const ci = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          ci.setAttribute("r", "2.6"); ci.setAttribute("fill", "#fffbeb");
+          g.appendChild(ci);
+        } else {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("r", place.type === "capital" ? "6.8" : "5.2");
+          c.setAttribute("fill", "#3b82f6"); c.setAttribute("stroke", "#1e3a8a"); c.setAttribute("stroke-width", "1.4");
+          g.appendChild(c);
+        }
+
+        const labelY = place.type === "capital" ? -13 : -11;
+        const labelText = place.name.split("（")[0];
+        const halo = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        halo.setAttribute("y", labelY); halo.setAttribute("text-anchor", "middle");
+        halo.setAttribute("font-size", place.type === "capital" ? "13.5" : "12");
+        halo.setAttribute("font-weight", (place.type === "capital" || hasEvents) ? "700" : "600");
+        halo.setAttribute("stroke", "var(--halo)"); halo.setAttribute("stroke-width", "4");
+        halo.setAttribute("stroke-linejoin", "round"); halo.setAttribute("fill", "var(--halo)");
+        halo.textContent = labelText;
+        g.appendChild(halo);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("y", labelY); txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", place.type === "capital" ? "13.5" : "12");
+        txt.setAttribute("font-weight", (place.type === "capital" || hasEvents) ? "700" : "600");
+        txt.setAttribute("fill", isSel ? "var(--primary)" : "var(--text)");
+        txt.textContent = labelText;
+        g.appendChild(txt);
+
+        if (hasEvents && state.showEvents && place.events.length > 1) {
+          const b = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          b.setAttribute("cx", "9"); b.setAttribute("cy", "-7"); b.setAttribute("r", "6.2"); b.setAttribute("fill", "#dc2626");
+          g.appendChild(b);
+          const bt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          bt.setAttribute("x", "9"); bt.setAttribute("y", "-3.5"); bt.setAttribute("text-anchor", "middle");
+          bt.setAttribute("font-size", "9.5"); bt.setAttribute("font-weight", "700"); bt.setAttribute("fill", "#fff");
+          bt.textContent = String(place.events.length);
+          g.appendChild(bt);
+        }
+
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectPlace(place.id, false);
+        });
+        markersLayer.appendChild(g);
+      });
+    }
+
+    function renderOverview() {
+      detailPane.innerHTML = `
+        <div class="card">
+          <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:6px">手机随身看图指南</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.6">
+            • <strong>双指捏合</strong>放大缩小，<strong>单指拖动</strong>查看五大板块与五海。<br/>
+            • 点击任意城市或金色脉冲星标，即可查看地理详情与第一部《诡秘之主》核心事件。<br/>
+            • 绿色菱形为第二部《宿命之环》新增地名，<strong>严格零剧情剧透</strong>。
+          </div>
+        </div>
+        <div style="font-size:12px;font-weight:700;margin:10px 0 8px">快速跳转热门地点</div>
+        <div class="jump-grid">
+          ${["tingen","backlund","bayam","trier","cordu","giant_court","chernobyl","hornacis"].map(id => {
+            const p = PLACES.find(x => x.id === id);
+            return `<button class="jump-btn" data-jump="${p.id}">
+              <div style="font-size:13px;font-weight:600">${p.name.split("（")[0]}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px">${p.region.split("·")[1] || p.region}</div>
+            </button>`;
+          }).join("")}
+        </div>
+      `;
+      detailPane.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.addEventListener("click", () => selectPlace(btn.dataset.jump, true));
+      });
+    }
+
+    function renderDetail(place) {
+      const badge = place.book === "book2"
+        ? `<span class="badge badge-b2">第二部拓展 · 纯地理</span>`
+        : place.book === "both"
+          ? `<span class="badge badge-b1">第一部 &amp; 第二部共通</span>`
+          : `<span class="badge badge-b1">第一部 · 诡秘之主</span>`;
+
+      const evHtml = (place.events && place.events.length)
+        ? `<div style="font-size:12px;font-weight:700;color:var(--gold);margin:10px 0 8px">★ 第一部《诡秘之主》核心事件 (${place.events.length})</div>` +
+          place.events.map(ev => `
+            <div class="card card-gold">
+              <div style="font-size:11px;font-weight:600;color:var(--gold)">${ev.vol}</div>
+              <div style="font-size:13px;font-weight:700;margin:3px 0 5px">${ev.title}</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.6">${ev.summary}</div>
+            </div>
+          `).join("")
+        : `<div class="card" style="font-size:12px;color:var(--muted);line-height:1.6">
+            ${place.book === "book2"
+              ? "该地点为第二部《宿命之环》新增地理坐标。为保证您的阅读体验，此处仅保留纯地理信息，不含任何第二部剧情剧透。"
+              : "该地点为大世界重要地理坐标，暂无单独列出的第一部终局级大事件标记。"}
+           </div>`;
+
+      detailPane.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+          <div>
+            <div style="font-size:16px;font-weight:700">${place.name}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${place.region}</div>
+          </div>
+          <button id="focusBtn" class="icon-btn">🎯 定位</button>
+        </div>
+        <div style="margin-bottom:10px">${badge}</div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:700;margin-bottom:4px">地理简介</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.6">${place.desc}</div>
+        </div>
+        ${evHtml}
+        <button id="backBtn" class="btn-block">返回大世界概览</button>
+      `;
+      document.getElementById("focusBtn").addEventListener("click", () => {
+        focusPlace(place);
+        if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
+      });
+      document.getElementById("backBtn").addEventListener("click", () => {
+        state.selectedId = null;
+        renderMarkers();
+        renderOverview();
+      });
+    }
+
+    function renderTimeline() {
+      timelinePane.innerHTML = TIMELINE_EVENTS.map((ev, i) => `
+        <button class="timeline-btn" data-place="${ev.placeId}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+            <span style="font-size:11px;font-weight:700;color:var(--gold)">#${i + 1} · ${ev.vol}</span>
+            <span style="font-size:11px;color:var(--muted)">${ev.city}</span>
+          </div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px">${ev.title}</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.55">${ev.summary}</div>
+        </button>
+      `).join("");
+      timelinePane.querySelectorAll("[data-place]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectPlace(btn.dataset.place, true);
+          if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
+        });
+      });
+    }
+
+    function switchTab(tab) {
+      const td = document.getElementById("tabDetail");
+      const tt = document.getElementById("tabTimeline");
+      if (tab === "detail") {
+        detailPane.style.display = "block";
+        timelinePane.style.display = "none";
+        td.classList.add("active"); tt.classList.remove("active");
+      } else {
+        detailPane.style.display = "none";
+        timelinePane.style.display = "block";
+        tt.classList.add("active"); td.classList.remove("active");
+      }
+    }
+
+    function selectPlace(id, shouldFocus) {
+      const p = PLACES.find(x => x.id === id);
+      if (!p) return;
+      state.selectedId = id;
+      switchTab("detail");
+      renderDetail(p);
+      renderMarkers();
+      if (shouldFocus) focusPlace(p);
+      sidePanel.classList.add("mobile-open");
+    }
+
+    // 图层按钮
+    function bindChip(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener("click", () => {
+        state[key] = !state[key];
+        el.classList.toggle("active", state[key]);
+        renderMarkers();
+      });
+    }
+    bindChip("toggleBook1", "showBook1");
+    bindChip("toggleBook2", "showBook2");
+    bindChip("toggleEvents", "showEvents");
+
+    // 主题切换（暗黑 / 羊皮纸）
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "parchment" : "dark";
+      if (state.theme === "parchment") {
+        document.documentElement.setAttribute("data-theme", "parchment");
+        themeBtn.textContent = "☾ 暗夜";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeBtn.textContent = "☀ 羊皮纸";
+      }
+    });
+
+    document.getElementById("tabDetail").addEventListener("click", () => switchTab("detail"));
+    document.getElementById("tabTimeline").addEventListener("click", () => switchTab("timeline"));
+    document.getElementById("openPanelBtn").addEventListener("click", () => sidePanel.classList.toggle("mobile-open"));
+    document.getElementById("closePanelBtn").addEventListener("click", () => sidePanel.classList.remove("mobile-open"));
+    document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(1.24));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => zoomAt(1 / 1.24));
+    document.getElementById("resetViewBtn").addEventListener("click", resetView);
+
+    // 鼠标滚轮缩放
+    mapStage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const pt = screenToSvg(e.clientX, e.clientY);
+      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, pt.x, pt.y);
+    }, { passive: false });
+
+    // 多指触控（单指拖拽 + 双指捏合缩放）
+    const pointers = new Map();
+    let lastPanX = 0, lastPanY = 0;
+    let lastPinchDist = 0;
+
+    mapStage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".marker-group") || e.target.closest("button")) return;
+      mapStage.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        lastPanX = e.clientX;
+        lastPanY = e.clientY;
+        mapStage.classList.add("dragging");
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      }
+    });
+
+    mapStage.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1) {
+        const pt = screenToSvg(e.clientX, e.clientY);
+        const dx = (e.clientX - lastPanX) * pt.scaleX;
+        const dy = (e.clientY - lastPanY) * pt.scaleY;
+        lastPanX = e.clientX;
+        lastPanY = e.clientY;
+        state.tx += dx;
+        state.ty += dy;
+        applyTransform();
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist > 0) {
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const midSvg = screenToSvg(midX, midY);
+          zoomAt(dist / lastPinchDist, midSvg.x, midSvg.y);
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    function endPointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) lastPinchDist = 0;
+      if (pointers.size === 1) {
+        const remain = Array.from(pointers.values())[0];
+        lastPanX = remain.x;
+        lastPanY = remain.y;
+      } else if (pointers.size === 0) {
+        mapStage.classList.remove("dragging");
+      }
+    }
+    mapStage.addEventListener("pointerup", endPointer);
+    mapStage.addEventListener("pointercancel", endPointer);
+
+    // 搜索
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) { searchDropdown.classList.remove("open"); return; }
+      const hits = PLACES.filter(p => {
+        const m1 = p.name.toLowerCase().includes(q) || p.region.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+        const m2 = (p.events || []).some(ev => ev.title.toLowerCase().includes(q) || ev.vol.toLowerCase().includes(q) || ev.summary.toLowerCase().includes(q));
+        return m1 || m2;
+      });
+      if (!hits.length) {
+        searchDropdown.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--muted)">未找到匹配的地名或事件</div>`;
+      } else {
+        searchDropdown.innerHTML = hits.map(p => `
+          <button class="search-item" data-id="${p.id}">
+            <div class="search-item-title">${p.name}</div>
+            <div class="search-item-sub">${p.region}</div>
+          </button>
+        `).join("");
+        searchDropdown.querySelectorAll("[data-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            selectPlace(btn.dataset.id, true);
+            searchDropdown.classList.remove("open");
+            searchInput.value = "";
+            if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
+          });
+        });
+      }
+      searchDropdown.classList.add("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-box")) searchDropdown.classList.remove("open");
+    });
+
+    renderMarkers();
+    renderOverview();
+    renderTimeline();
+    resetView();
+
+    // ==================== 哈希口令校验 ====================
+    (function initLock() {
+      const TARGET_HASH = "f70d710e2659d70305687d2806f3e7915646e8b4eb5940ae21d701b2fd2e78f5";
+      const STORAGE_KEY = "lotm_map_unlocked_v1";
+      const overlay = document.getElementById("lockOverlay");
+      const mainApp = document.getElementById("mainApp");
+      const form = document.getElementById("lockForm");
+      const input = document.getElementById("lockInput");
+      const err = document.getElementById("lockErr");
+
+      function unlock() {
+        overlay.classList.add("hidden");
+        mainApp.style.visibility = "visible";
+      }
+
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === TARGET_HASH) {
+          unlock();
+          return;
+        }
+      } catch (e) {}
+
+      async function sha256Hex(str) {
+        const buf = new TextEncoder().encode(str);
+        const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const val = input.value.trim();
+        if (!val) { err.textContent = "请输入口令"; return; }
+        try {
+          const digest = await sha256Hex("lotm-k8m3x-salt::" + val);
+          if (digest === TARGET_HASH) {
+            try { localStorage.setItem(STORAGE_KEY, TARGET_HASH); } catch (ex) {}
+            unlock();
+          } else {
+            err.textContent = "口令错误，请重试";
+            input.value = "";
+            input.focus();
+          }
+        } catch (ex) {
+          err.textContent = "请在 HTTPS 网页环境下打开验证";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
