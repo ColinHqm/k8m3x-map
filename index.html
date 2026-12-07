@@ -761,11 +761,13 @@
       <aside id="sidePanel" class="panel">
         <div class="panel-tabs">
           <button id="tabDetail" class="tab-btn active">地点详情</button>
-          <button id="tabTimeline" class="tab-btn">第一部大事件 (12)</button>
+          <button id="tabTimeline" class="tab-btn">第一部事件</button>
+          <button id="tabLore" class="tab-btn">旧日与22序列</button>
           <button id="closePanelBtn" class="panel-close">收起</button>
         </div>
         <div id="detailPane" class="panel-body"></div>
         <div id="timelinePane" class="panel-body" style="display:none"></div>
+        <div id="lorePane" class="panel-body" style="display:none"></div>
       </aside>
     </div>
   </div>
@@ -896,6 +898,7 @@
     const sidePanel = document.getElementById("sidePanel");
     const detailPane = document.getElementById("detailPane");
     const timelinePane = document.getElementById("timelinePane");
+    const lorePane = document.getElementById("lorePane");
     const searchInput = document.getElementById("searchInput");
     const searchDropdown = document.getElementById("searchDropdown");
 
@@ -1145,18 +1148,154 @@
       });
     }
 
+    const PATHWAY_GROUPS = [
+      {
+        goo: "诡秘之主（支柱）", sefirah: "源堡",
+        paths: [
+          { s9: "占卜家 ★", s0: "愚者", status: "克莱恩·莫雷蒂（沉睡对抗天尊）" },
+          { s9: "学徒", s0: "门", status: "原“门”先生陨落，唯一性归克莱恩" },
+          { s9: "偷盗者", s0: "错误", status: "原阿蒙，战败后唯一性归克莱恩" }
+        ]
+      },
+      {
+        goo: "上帝 / 全知全能者（支柱）", sefirah: "混沌海",
+        paths: [
+          { s9: "观众 ★", s0: "空想家", status: "亚当（正与真实造物主融合）" },
+          { s9: "秘祈人", s0: "倒吊人", status: "真实造物主（正与亚当融合）" },
+          { s9: "歌颂者 ★", s0: "太阳", status: "永恒烈阳" },
+          { s9: "水手 ★", s0: "暴君", status: "风暴之主" },
+          { s9: "阅读者 ★", s0: "白塔", status: "知识与智慧之神" }
+        ]
+      },
+      {
+        goo: "永恒之暗", sefirah: "永暗之河",
+        paths: [
+          { s9: "不眠者 ★", s0: "黑暗", status: "黑夜女神（谋求成为旧日）" },
+          { s9: "收尸人", s0: "死神", status: "空缺（唯一性归黑夜女神）" },
+          { s9: "战士", s0: "黄昏巨人", status: "原战神陨落（唯一性归黑夜女神）" }
+        ]
+      },
+      {
+        goo: "灾祸之城", sefirah: "灾祸之城",
+        paths: [
+          { s9: "猎人", s0: "红祭司", status: "空缺（梅迪奇等角逐）" },
+          { s9: "刺客", s0: "魔女", status: "原初魔女（奇克）" }
+        ]
+      },
+      {
+        goo: "知识荒野", sefirah: "知识荒野",
+        paths: [
+          { s9: "通识者 ★", s0: "完美者", status: "蒸汽与机械之神" },
+          { s9: "窥秘人", s0: "隐者", status: "空缺（隐匿贤者为活化的唯一性）" }
+        ]
+      },
+      {
+        goo: "失序之国", sefirah: "失序之国",
+        paths: [
+          { s9: "律师", s0: "黑皇帝", status: "空缺（罗塞尔被污染封印于陵寝）" },
+          { s9: "仲裁人", s0: "审判者", status: "空缺（唯一性为0-02黄铜书）" }
+        ]
+      },
+      {
+        goo: "暗影世界 / 恶魔深渊", sefirah: "暗影世界",
+        paths: [
+          { s9: "囚犯", s0: "被缚者", status: "被缚之神（受外神欲望母树控制）" },
+          { s9: "罪犯", s0: "深渊", status: "深渊主宰（受欲望母树污染）" }
+        ]
+      },
+      {
+        goo: "母巢（对应支柱堕落母神）", sefirah: "母巢",
+        paths: [
+          { s9: "耕种者 ★", s0: "母亲", status: "大地母神（莉莉丝）" },
+          { s9: "药师", s0: "月亮", status: "空缺（大地母神防备堕落母神）" }
+        ]
+      },
+      {
+        goo: "光之匙", sefirah: "光之匙",
+        paths: [
+          { s9: "怪物", s0: "命运之轮", status: "空缺（威尔·昂赛汀与乌洛琉斯为序列1）" }
+        ]
+      }
+    ];
+
+    function renderLore(filterText = "") {
+      const q = filterText.trim().toLowerCase();
+      const filteredGroups = PATHWAY_GROUPS.map(g => {
+        const hitGroup = !q || g.goo.toLowerCase().includes(q) || g.sefirah.toLowerCase().includes(q);
+        const paths = g.paths.filter(p =>
+          hitGroup || p.s9.toLowerCase().includes(q) || p.s0.toLowerCase().includes(q) || p.status.toLowerCase().includes(q)
+        );
+        return { ...g, paths };
+      }).filter(g => g.paths.length > 0);
+
+      lorePane.innerHTML = `
+        <div class="card card-gold">
+          <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:5px">什么是“旧日”（高于序列0）？</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.65">
+            • <strong>位格定义</strong>：序列0（真神）并非终点，凌驾于序列0之上的最高存在统称为<strong>旧日（Great Old Ones）</strong>，也叫“旧日支配者”。<br/>
+            • <strong>晋升条件</strong>：成为某条途径的序列0后，还需容纳<strong>所有相邻途径的唯一性与序列1特性</strong>，并融合对应的<strong>源质</strong>（如源堡、混沌海等）。<br/>
+            • <strong>三大支柱</strong>：旧日中最顶级的存在，能稳定象征宇宙根本规律——第一部已知三位支柱为<strong>诡秘之主、上帝（全知全能者）、堕落母神</strong>。<br/>
+            • <strong>外神与末日</strong>：星空之外存在众多觊觎地球源质与特性的<strong>外神（外星旧日）</strong>，原初造物主留下的屏障仅剩十几年，地球必须诞生新旧日才能抗衡末日。
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:5px">第一部结局 &amp; 塔罗会现状</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.6">
+            • 克莱恩晋升序列0“愚者”并在源堡击溃阿蒙，随后陷入沉睡对抗“天尊”复苏；<strong>愚者教会</strong>成为新正神教会（总部在新白银城）。<br/>
+            • <strong>塔罗会成员</strong>：愚者(克莱恩)、正义(奥黛丽)、倒吊人(阿尔杰)、太阳(戴里克)、魔术师(佛尔思)、月亮(埃姆林)、世界(假人)、星星(伦纳德)、隐者(嘉德丽雅)、审判(休)。
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px">
+          <div style="font-size:13px;font-weight:700">22条神之途径（按相邻分组）</div>
+        </div>
+        <input id="pathwaySearch" type="text" value="${filterText.replace(/"/g, '&quot;')}" placeholder="筛选途径/真神名（如：魔女、太阳、红祭司）..."
+          style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:12px;outline:none;margin-bottom:10px" />
+
+        ${filteredGroups.map(g => `
+          <div class="card" style="padding:9px 10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)">
+              <span style="font-size:12px;font-weight:700;color:var(--primary)">${g.goo}</span>
+              <span style="font-size:11px;color:var(--muted)">源质：${g.sefirah}</span>
+            </div>
+            ${g.paths.map(p => `
+              <div style="display:flex;flex-direction:column;gap:2px;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,0.18)">
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span><strong>${p.s9}</strong></span>
+                  <span style="color:var(--gold);font-weight:700">序0 · ${p.s0}</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted)">${p.status}</div>
+              </div>
+            `).join("")}
+          </div>
+        `).join("") || `<div class="card" style="font-size:12px;color:var(--muted)">未找到匹配的途径</div>`}
+      `;
+
+      const ps = document.getElementById("pathwaySearch");
+      if (ps) {
+        ps.addEventListener("input", (e) => {
+          const val = e.target.value;
+          renderLore(val);
+          const nextInput = document.getElementById("pathwaySearch");
+          if (nextInput) {
+            nextInput.focus();
+            nextInput.setSelectionRange(val.length, val.length);
+          }
+        });
+      }
+    }
+
     function switchTab(tab) {
       const td = document.getElementById("tabDetail");
       const tt = document.getElementById("tabTimeline");
-      if (tab === "detail") {
-        detailPane.style.display = "block";
-        timelinePane.style.display = "none";
-        td.classList.add("active"); tt.classList.remove("active");
-      } else {
-        detailPane.style.display = "none";
-        timelinePane.style.display = "block";
-        tt.classList.add("active"); td.classList.remove("active");
-      }
+      const tl = document.getElementById("tabLore");
+      detailPane.style.display = tab === "detail" ? "block" : "none";
+      timelinePane.style.display = tab === "timeline" ? "block" : "none";
+      lorePane.style.display = tab === "lore" ? "block" : "none";
+      td.classList.toggle("active", tab === "detail");
+      tt.classList.toggle("active", tab === "timeline");
+      tl.classList.toggle("active", tab === "lore");
     }
 
     function selectPlace(id, shouldFocus) {
@@ -1198,6 +1337,7 @@
 
     document.getElementById("tabDetail").addEventListener("click", () => switchTab("detail"));
     document.getElementById("tabTimeline").addEventListener("click", () => switchTab("timeline"));
+    document.getElementById("tabLore").addEventListener("click", () => switchTab("lore"));
     document.getElementById("openPanelBtn").addEventListener("click", () => sidePanel.classList.toggle("mobile-open"));
     document.getElementById("closePanelBtn").addEventListener("click", () => sidePanel.classList.remove("mobile-open"));
     document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(1.24));
@@ -1307,6 +1447,7 @@
     renderMarkers();
     renderOverview();
     renderTimeline();
+    renderLore();
     resetView();
 
     // ==================== 哈希口令校验 ====================
