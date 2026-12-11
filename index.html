@@ -542,6 +542,33 @@
       margin-bottom: 10px;
     }
     .btn-primary-pill:active { opacity: 0.8; }
+    /* 无缝缩放过渡提示胶囊 */
+    .zoom-hint {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 25;
+      white-space: nowrap;
+    }
+    .zoom-hint.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .svg-fade {
+      transition: opacity 0.24s ease;
+    }
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.78; }
       75% { transform: scale(1.9); opacity: 0; }
@@ -616,7 +643,8 @@
     <!-- 主体 -->
     <div class="main">
       <div id="mapStage" class="map-stage">
-        <svg id="worldSvg" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid meet">
+        <div id="zoomHint" class="zoom-hint"></div>
+        <svg id="worldSvg" class="svg-fade" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid meet">
           <defs>
             <radialGradient id="oceanGrad" cx="48%" cy="46%" r="65%">
               <stop offset="0%" stop-color="var(--ocean-inner)" />
@@ -1140,6 +1168,7 @@
     const mapStage = document.getElementById("mapStage");
     const markersLayer = document.getElementById("markersLayer");
     const zoomLabel = document.getElementById("zoomLabel");
+    const zoomHint = document.getElementById("zoomHint");
     const sidePanel = document.getElementById("sidePanel");
     const detailPane = document.getElementById("detailPane");
     const timelinePane = document.getElementById("timelinePane");
@@ -1177,13 +1206,88 @@
       };
     }
 
+    let zoomLockUntil = 0;
+    let hintHideTimer = null;
+
+    function showZoomHint(msg, autoHideMs = 0) {
+      zoomHint.textContent = msg;
+      zoomHint.classList.add("show");
+      if (hintHideTimer) { clearTimeout(hintHideTimer); hintHideTimer = null; }
+      if (autoHideMs > 0) {
+        hintHideTimer = setTimeout(() => zoomHint.classList.remove("show"), autoHideMs);
+      }
+    }
+
+    function hideZoomHint() {
+      if (hintHideTimer) { clearTimeout(hintHideTimer); hintHideTimer = null; }
+      zoomHint.classList.remove("show");
+    }
+
+    function getViewportCenterSvg() {
+      return {
+        x: (800 - state.tx) / state.scale,
+        y: (480 - state.ty) / state.scale
+      };
+    }
+
+    function checkSemanticZoom(focalX, focalY) {
+      const now = Date.now();
+      if (now < zoomLockUntil) return;
+
+      if (state.view === "world") {
+        // 特里尔坐标 (356, 284)
+        const center = getViewportCenterSvg();
+        const distCenter = Math.hypot(center.x - 356, center.y - 284);
+        const distFocal = (typeof focalX === "number" && typeof focalY === "number")
+          ? Math.hypot(((focalX - state.tx) / state.scale) - 356, ((focalY - state.ty) / state.scale) - 284)
+          : distCenter;
+        const nearTrier = Math.min(distCenter, distFocal) < 135;
+
+        if (nearTrier && state.scale >= 2.55) {
+          zoomLockUntil = now + 700;
+          pointers.clear();
+          lastPinchDist = 0;
+          svg.style.opacity = "0.25";
+          setTimeout(() => {
+            enterTrierView();
+            svg.style.opacity = "1";
+            showZoomHint("🏙 已自动进入特里尔 20 区导览（继续缩小可返回大世界）", 2600);
+          }, 140);
+        } else if (nearTrier && state.scale >= 1.75) {
+          const pct = Math.min(99, Math.round(((state.scale - 1.75) / (2.55 - 1.75)) * 100));
+          showZoomHint(`🔍 继续放大将自动进入「特里尔城市图」 (${pct}%)`);
+        } else {
+          hideZoomHint();
+        }
+      } else if (state.view === "trier") {
+        if (state.scale <= 0.72) {
+          zoomLockUntil = now + 700;
+          pointers.clear();
+          lastPinchDist = 0;
+          svg.style.opacity = "0.25";
+          setTimeout(() => {
+            enterWorldView(true);
+            svg.style.opacity = "1";
+            showZoomHint("🌍 已返回诡秘大世界地图", 2000);
+          }, 140);
+        } else if (state.scale <= 0.86) {
+          showZoomHint("🌍 继续缩小将返回「大世界地图」");
+        } else {
+          hideZoomHint();
+        }
+      }
+    }
+
     function zoomAt(factor, cx = 800, cy = 480) {
-      const next = Math.min(4.0, Math.max(0.65, state.scale * factor));
+      if (Date.now() < zoomLockUntil) return;
+      const minScale = state.view === "trier" ? 0.65 : 0.65;
+      const next = Math.min(4.0, Math.max(minScale, state.scale * factor));
       const ratio = next / state.scale;
       state.tx = cx - (cx - state.tx) * ratio;
       state.ty = cy - (cy - state.ty) * ratio;
       state.scale = next;
       applyTransform();
+      checkSemanticZoom(cx, cy);
     }
 
     function focusPlace(place) {
@@ -1315,7 +1419,7 @@
           }).join("")}
         </div>
       `;
-      document.getElementById("backToWorldBtn").addEventListener("click", enterWorldView);
+      document.getElementById("backToWorldBtn").addEventListener("click", () => enterWorldView(false));
       detailPane.querySelectorAll("[data-tzone]").forEach(btn => {
         btn.addEventListener("click", () => selectTrierZone(btn.dataset.tzone, true));
       });
@@ -1346,7 +1450,7 @@
         </div>
         <button id="backTrierOverview" class="btn-block">查看特里尔全城概览</button>
       `;
-      document.getElementById("backToWorldBtn").addEventListener("click", enterWorldView);
+      document.getElementById("backToWorldBtn").addEventListener("click", () => enterWorldView(false));
       document.getElementById("focusZoneBtn").addEventListener("click", () => {
         const s = Math.max(state.scale, 1.6);
         state.scale = s;
@@ -1399,7 +1503,7 @@
       if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
     }
 
-    function enterWorldView() {
+    function enterWorldView(fromTrierZoomOut = false) {
       state.view = "world";
       trierRoot.style.display = "none";
       mapRoot.style.display = "inline";
@@ -1414,7 +1518,14 @@
       } else {
         renderOverview();
       }
-      resetView();
+      if (fromTrierZoomOut) {
+        state.scale = 1.65;
+        state.tx = 800 - 356 * state.scale;
+        state.ty = 480 - 284 * state.scale;
+        applyTransform();
+      } else {
+        resetView();
+      }
     }
 
     // 渲染标记
@@ -1804,7 +1915,7 @@
     document.getElementById("tabTimeline").addEventListener("click", () => switchTab("timeline"));
     document.getElementById("tabLore").addEventListener("click", () => switchTab("lore"));
     viewSwitchBtn.addEventListener("click", () => state.view === "world" ? enterTrierView() : enterWorldView());
-    document.getElementById("backWorldChip").addEventListener("click", enterWorldView);
+    document.getElementById("backWorldChip").addEventListener("click", () => enterWorldView(false));
     document.getElementById("openPanelBtn").addEventListener("click", () => sidePanel.classList.toggle("mobile-open"));
     document.getElementById("closePanelBtn").addEventListener("click", () => sidePanel.classList.remove("mobile-open"));
     document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(1.24));
