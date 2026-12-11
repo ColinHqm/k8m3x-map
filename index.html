@@ -512,6 +512,36 @@
     }
     .lock-btn:active { opacity: 0.85; }
     .lock-err { font-size: 12px; color: #f87171; min-height: 18px; margin-top: 8px; }
+    .trier-zone {
+      cursor: pointer;
+      transition: fill-opacity 0.16s ease, stroke-width 0.16s ease;
+    }
+    .trier-zone:hover path {
+      fill-opacity: 0.45;
+      stroke-width: 2.4;
+    }
+    .trier-zone.selected path {
+      fill-opacity: 0.56;
+      stroke: var(--primary);
+      stroke-width: 3;
+    }
+    .btn-primary-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--primary);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-primary-pill:active { opacity: 0.8; }
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.78; }
       75% { transform: scale(1.9); opacity: 0; }
@@ -528,7 +558,7 @@
   </style>
 </head>
 <body>
-  <!-- 访问口令锁遮罩（未解锁前遮蔽全部内容） -->
+  <!-- 访问口令锁遮罩 -->
   <div id="lockOverlay" class="lock-overlay">
     <form id="lockForm" class="lock-card" autocomplete="off">
       <div style="font-size:28px;margin-bottom:8px">🔒</div>
@@ -565,16 +595,22 @@
           <input id="searchInput" type="text" placeholder="搜城市/海域/事件..." autocomplete="off" />
           <div id="searchDropdown" class="search-dropdown"></div>
         </div>
+        <button id="viewSwitchBtn" class="icon-btn" style="border-color:var(--primary);color:var(--primary);font-weight:600">🏙 特里尔</button>
         <button id="themeBtn" class="icon-btn" title="切换暗黑/羊皮纸模式">☀ 羊皮纸</button>
         <button id="openPanelBtn" class="icon-btn">☰ 列表</button>
       </div>
     </header>
 
     <!-- 图层筛选条 -->
-    <div class="filter-bar">
+    <div id="worldFilterBar" class="filter-bar">
       <button id="toggleBook1" class="chip active"><span class="dot-b1"></span>第一部地名</button>
       <button id="toggleBook2" class="chip active"><span class="dot-b2"></span>第二部地名（无剧透）</button>
       <button id="toggleEvents" class="chip active"><span class="dot-ev"></span>第一部大事件 (12)</button>
+    </div>
+    <div id="trierFilterBar" class="filter-bar" style="display:none">
+      <span style="font-size:12px;font-weight:700;color:var(--primary)">特里尔 20 区导览</span>
+      <span style="font-size:11px;color:var(--muted)">· 点击任意区查看风貌与地标（纯地理·零后续剧透）</span>
+      <button id="backWorldChip" class="chip active" style="margin-left:auto">← 返回大世界</button>
     </div>
 
     <!-- 主体 -->
@@ -739,6 +775,54 @@
 
             <g id="markersLayer"></g>
           </g>
+
+          <!-- ==================== 特里尔 20 区细化城市图视图 ==================== -->
+          <g id="trierRoot" style="display:none">
+            <!-- 背景与城外底色 -->
+            <rect x="-500" y="-400" width="2600" height="1760" fill="var(--bg)" />
+            <rect x="0" y="0" width="1600" height="960" fill="url(#gridPattern)" />
+
+            <!-- 城外西洛涅森林示意（西北/西侧） -->
+            <g opacity="0.32" fill="#10b981" stroke="#059669" stroke-width="1.2">
+              <ellipse cx="220" cy="390" rx="95" ry="140" />
+              <ellipse cx="185" cy="545" rx="75" ry="95" />
+            </g>
+            <text x="195" y="385" text-anchor="middle" fill="#10b981" opacity="0.85" font-size="13" font-weight="600">西洛涅森林</text>
+            <text x="195" y="405" text-anchor="middle" fill="var(--muted)" font-size="11">（城外郊区与夏宫方向）</text>
+
+            <!-- 特里尔城墙外轮廓（椭圆形城垣） -->
+            <ellipse cx="800" cy="485" rx="545" ry="375" fill="var(--surface-2)" fill-opacity="0.55" stroke="var(--land-stroke)" stroke-width="4" stroke-dasharray="12 5" />
+            <ellipse cx="800" cy="485" rx="535" ry="365" fill="none" stroke="var(--land-stroke)" stroke-width="1.2" opacity="0.6" />
+
+            <!-- 20 个行政区多边形层（由 JS 动态渲染） -->
+            <g id="trierZonesLayer"></g>
+
+            <!-- 塞伦佐河（蜿蜒自东南偏东流入，经市中心向西南流出） -->
+            <g pointer-events="none">
+              <path d="M 1365 560 C 1220 535, 1085 495, 955 462 C 845 435, 740 432, 625 462 C 510 492, 415 545, 235 615"
+                    fill="none" stroke="#0284c7" stroke-opacity="0.32" stroke-width="34" stroke-linecap="round" />
+              <path d="M 1365 560 C 1220 535, 1085 495, 955 462 C 845 435, 740 432, 625 462 C 510 492, 415 545, 235 615"
+                    fill="none" stroke="#38bdf8" stroke-opacity="0.82" stroke-width="18" stroke-linecap="round" />
+              <!-- 跨河桥梁示意 -->
+              <g stroke="var(--land-stroke)" stroke-width="3" opacity="0.9">
+                <line x1="650" y1="442" x2="658" y2="472" />
+                <line x1="775" y1="422" x2="778" y2="452" />
+                <line x1="895" y1="436" x2="888" y2="466" />
+                <line x1="1030" y1="468" x2="1020" y2="498" />
+              </g>
+              <text x="520" y="503" transform="rotate(-17 520 503)" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700" letter-spacing="0.22em">塞 伦 佐 河</text>
+              <text x="1145" y="518" transform="rotate(14 1145 518)" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700" letter-spacing="0.22em">塞 伦 佐 河</text>
+            </g>
+
+            <!-- 城市标题与南北岸标注 -->
+            <text x="800" y="72" text-anchor="middle" fill="var(--text)" opacity="0.9" font-size="20" font-weight="800" letter-spacing="0.18em">特 里 尔 城 市 20 区 导 览 图</text>
+            <text x="800" y="96" text-anchor="middle" fill="var(--muted)" font-size="12">因蒂斯共和国首都 · 塞伦佐河横贯东西（北岸 / 南岸）</text>
+            <text x="800" y="148" text-anchor="middle" fill="var(--primary)" opacity="0.7" font-size="13" font-weight="700" letter-spacing="0.2em">▲ 塞伦佐河北岸（政要 · 艺术 · 商业 · 教堂）</text>
+            <text x="800" y="832" text-anchor="middle" fill="var(--gold)" opacity="0.78" font-size="13" font-weight="700" letter-spacing="0.2em">▼ 塞伦佐河南岸（大学 · 天文台 · 市场区 · 植物园）</text>
+
+            <!-- 特里尔重要地标点层（由 JS 渲染） -->
+            <g id="trierLandmarksLayer"></g>
+          </g>
         </svg>
 
         <!-- 桌面图例 -->
@@ -880,18 +964,179 @@
     ];
 
     const state = {
+      view: "world",
       showBook1: true,
       showBook2: true,
       showEvents: true,
       selectedId: null,
+      selectedTrierId: null,
       scale: 1,
       tx: 0,
       ty: 0,
       theme: "dark"
     };
 
+    // ==================== 特里尔 20 区原著地理数据（纯地理·零后续剧透） ====================
+    const TRIER_ZONES = [
+      {
+        id: "t1", num: "1区", name: "宫殿与老中心区", bank: "塞伦佐河北岸", color: "#f59e0b",
+        cx: 725, cy: 405,
+        poly: "M 660 365 L 790 365 L 795 436 L 655 446 Z",
+        desc: "特里尔最古老的城市心脏之一，紧邻塞伦佐河北岸，保留着历史悠久的宫殿群、中心广场与石砌河岸。",
+        landmarks: ["中心老城广场", "古老宫殿建筑群", "塞伦佐河核心渡口"]
+      },
+      {
+        id: "t2", num: "2区", name: "圣马丁商业区", bank: "塞伦佐河北岸", color: "#3b82f6",
+        cx: 728, cy: 332,
+        poly: "M 665 295 L 795 295 L 790 365 L 660 365 Z",
+        desc: "北岸繁华的金融与商贸街区，汇集银行、证券交易所、报社与各类事务所，街道整洁而喧嚣。",
+        landmarks: ["圣马丁街", "商贸事务所与金融街"]
+      },
+      {
+        id: "t3", num: "3区", name: "行政区", bank: "塞伦佐河北岸", color: "#6366f1",
+        cx: 860, cy: 338,
+        poly: "M 795 295 L 935 305 L 925 378 L 790 365 Z",
+        desc: "因蒂斯共和国诸多官方行政部门与公共机构所在地，建筑庄严肃穆，治安管理严密。",
+        landmarks: ["利沃街", "共和国行政办公楼群"]
+      },
+      {
+        id: "t4", num: "4区", name: "监狱区", bank: "塞伦佐河北岸", color: "#8b5cf6",
+        cx: 855, cy: 410,
+        poly: "M 790 365 L 925 378 L 915 448 L 795 436 Z",
+        desc: "紧邻塞伦佐河北岸的老街区，以古老的司法建筑、看守所与监狱设施闻名，巷道纵横。",
+        landmarks: ["特里尔古老监狱", "司法与警务片区"]
+      },
+      {
+        id: "t5", num: "5区", name: "纪念堂区（大学区）", bank: "塞伦佐河南岸", color: "#38bdf8",
+        cx: 878, cy: 536,
+        poly: "M 795 456 L 965 480 L 955 598 L 792 595 Z",
+        desc: "位于市场区正北、塞伦佐河南岸的老城区，是特里尔的学术与文化圣地，书店、咖啡馆与各色学院星罗棋布。",
+        landmarks: ["特里尔高等师范学院", "特里尔高等矿业学院", "因蒂斯美术学院", "先贤纪念堂"]
+      },
+      {
+        id: "t6", num: "6区", name: "天文台区", bank: "塞伦佐河南岸", color: "#a855f7",
+        cx: 710, cy: 536,
+        poly: "M 625 474 L 795 456 L 792 595 L 625 604 Z",
+        desc: "位于市场区西北、紧枕塞伦佐河，既有典雅的学术与天文设施，也坐落着通往庞大地下墓穴与地下特里尔的主要入口。",
+        landmarks: ["特里尔天文台", "地下墓穴主要入口", "塞伦佐河南岸书摊"]
+      },
+      {
+        id: "t7", num: "7区", name: "温泉区", bank: "塞伦佐河南岸", color: "#14b8a6",
+        cx: 540, cy: 556,
+        poly: "M 455 516 L 625 474 L 625 604 L 445 622 Z",
+        desc: "塞伦佐河南岸西部的舒适城区，分布着众多公共浴场、温泉馆、宽敞街区与中上层住宅。",
+        landmarks: ["特里尔温泉浴场", "南岸林荫大道"]
+      },
+      {
+        id: "t8", num: "8区", name: "林荫大道区", bank: "塞伦佐河北岸", color: "#f59e0b",
+        cx: 582, cy: 382,
+        poly: "M 505 310 L 665 295 L 655 446 L 510 478 Z",
+        desc: "因蒂斯共和国最核心的政治与权贵中心，宽阔笔直的林荫大道两侧矗立着奢华府邸、高端俱乐部与政要官邸。",
+        landmarks: ["共和国核心林荫大道", "政要官邸与高端沙龙"]
+      },
+      {
+        id: "t9", num: "9区", name: "歌剧院区", bank: "塞伦佐河北岸", color: "#ec4899",
+        cx: 660, cy: 256,
+        poly: "M 555 220 L 765 212 L 765 295 L 565 302 Z",
+        desc: "紧靠林荫大道区的北大陆著名艺术与消费胜地，拥有金碧辉煌的大歌剧院、豪华百货与高档餐厅，地铁2号线直达。",
+        landmarks: ["特里尔大歌剧院", "高端百货与艺术街区", "地铁2号线站点"]
+      },
+      {
+        id: "t10", num: "10区", name: "运河与车站区", bank: "塞伦佐河北岸", color: "#0ea5e9",
+        cx: 855, cy: 258,
+        poly: "M 765 212 L 955 225 L 935 305 L 765 295 Z",
+        desc: "北岸中东部的交通与商贸通道，蒸汽火车站、货栈与人工运河交错，人流川流不息。",
+        landmarks: ["北岸商贸运河", "蒸汽铁路中转站"]
+      },
+      {
+        id: "t11", num: "11区", name: "东城工坊与市民区", bank: "塞伦佐河北岸", color: "#64748b",
+        cx: 1012, cy: 392,
+        poly: "M 935 305 L 1115 325 L 1090 480 L 915 448 Z",
+        desc: "充满生活气息的东部市民社区，手工作坊、印刷厂、小酒馆与密集的公寓楼构成了典型的特里尔市井画卷。",
+        landmarks: ["东城手工作坊群", "市民广场与酒馆"]
+      },
+      {
+        id: "t12", num: "12区", name: "诺尔区", bank: "塞伦佐河北岸", color: "#10b981",
+        cx: 1200, cy: 465,
+        poly: "M 1090 480 L 1115 385 L 1312 425 L 1295 538 Z",
+        desc: "位于市场区东北方向、塞伦佐河北岸的偏郊外区域，环境相对开阔，集中了荣军院、伤兵院与多家大型医院。",
+        landmarks: ["特里尔荣军院", "伤兵院", "诺尔区大型医院群"]
+      },
+      {
+        id: "t13", num: "13区", name: "老实人市场区（市场区）", bank: "塞伦佐河南岸", color: "#ef4444",
+        cx: 955, cy: 690,
+        poly: "M 800 598 L 1045 605 L 1185 692 L 965 785 L 815 780 Z",
+        desc: "塞伦佐河南岸东南角最鱼龙混杂的平民与贫民街区，廉价旅馆、农贸集市、小酒馆与各路底层讨生活者汇聚于此。",
+        landmarks: ["夜壶街", "乱街（廉价旅馆聚集地）", "老实人露天市场"]
+      },
+      {
+        id: "t14", num: "14区", name: "植物园区", bank: "塞伦佐河南岸", color: "#22c55e",
+        cx: 690, cy: 690,
+        poly: "M 565 605 L 800 598 L 815 780 L 575 775 Z",
+        desc: "位于市场区西南、天文台区以南，林木葱郁、环境清幽，拥有大片植物园、静谧街道与颇具格调的咖啡馆。",
+        landmarks: ["特里尔植物园", "梅森咖啡馆", "南岸中产社区"]
+      },
+      {
+        id: "t15", num: "15区", name: "西南工商业与铁路区", bank: "塞伦佐河南岸", color: "#64748b",
+        cx: 455, cy: 688,
+        poly: "M 325 612 L 445 622 L 565 605 L 575 775 L 415 745 L 308 666 Z",
+        desc: "南岸西南部的广阔城郊结合部，分布着居民公寓、小型工厂以及通往外省的南部铁路枢纽。",
+        landmarks: ["苏希特火车站附近", "南城铁路干线", "工商业居民区"]
+      },
+      {
+        id: "t16", num: "16区", name: "广场区（夏约 / 拉维尼码头）", bank: "塞伦佐河北岸", color: "#10b981",
+        cx: 392, cy: 452,
+        poly: "M 278 388 L 505 335 L 510 478 L 288 572 Z",
+        desc: "特里尔西面北岸，以罗塞尔大帝修建的凯旋广场闻名；既包含盛产葡萄酒的夏约小镇与郊区森林，也拥有繁忙的拉维尼码头，海商与水手云集。",
+        landmarks: ["罗塞尔凯旋广场", "拉维尼码头", "夏约葡萄酒小镇"]
+      },
+      {
+        id: "t17", num: "17区", name: "埃拉托区", bank: "塞伦佐河北岸", color: "#eab308",
+        cx: 448, cy: 292,
+        poly: "M 335 248 L 555 220 L 565 302 L 315 368 Z",
+        desc: "位于特里尔西北方向的典雅区域，紧邻西洛涅森林与罗塞尔大帝修建的夏宫，建筑华美、环境清静。",
+        landmarks: ["西洛涅森林入口", "罗塞尔夏宫方向", "西北尖塔建筑群"]
+      },
+      {
+        id: "t18", num: "18区", name: "大教堂区", bank: "塞伦佐河北岸", color: "#f97316",
+        cx: 695, cy: 184,
+        poly: "M 565 155 L 835 148 L 825 216 L 555 220 Z",
+        desc: "北岸正北的宗教与交通重地，耸立着“蒸汽与机械之神”教会宏伟的总主教座堂，同时坐落着繁忙的特里尔北部列车站。",
+        landmarks: ["蒸汽与机械之神总主教座堂", "特里尔北部列车站", "地铁2号线起点"]
+      },
+      {
+        id: "t19", num: "19区", name: "山丘区", bank: "塞伦佐河北岸", color: "#84cc16",
+        cx: 978, cy: 228,
+        poly: "M 835 148 L 1145 195 L 1115 325 L 955 225 L 825 216 Z",
+        desc: "特里尔东北部的起伏丘陵地带，西接大教堂区，东接公墓区，俯瞰北城天际线，分布着阶梯街道与山丘公园。",
+        landmarks: ["东北丘陵高地", "山丘阶梯街区"]
+      },
+      {
+        id: "t20", num: "20区", name: "公墓区", bank: "塞伦佐河北岸", color: "#8b5cf6",
+        cx: 1218, cy: 318,
+        poly: "M 1115 325 L 1145 195 L 1305 295 L 1312 425 L 1115 385 Z",
+        desc: "位于特里尔最东端，静谧肃穆，坐落着特里尔规模最大、历史最悠久的公墓群与纪念碑林。",
+        landmarks: ["特里尔大型历史公墓", "东城城墙门"]
+      }
+    ];
+
+    const TRIER_LANDMARKS = [
+      { x: 690, y: 174, label: "蒸汽大教堂 / 北部列车站", zoneId: "t18" },
+      { x: 350, y: 518, label: "拉维尼码头", zoneId: "t16" },
+      { x: 668, y: 248, label: "大歌剧院", zoneId: "t9" },
+      { x: 710, y: 558, label: "地下墓穴入口", zoneId: "t6" },
+      { x: 948, y: 712, label: "夜壶街 / 乱街", zoneId: "t13" },
+      { x: 885, y: 522, label: "高等师范学院", zoneId: "t5" }
+    ];
+
     const svg = document.getElementById("worldSvg");
     const mapRoot = document.getElementById("mapRoot");
+    const trierRoot = document.getElementById("trierRoot");
+    const trierZonesLayer = document.getElementById("trierZonesLayer");
+    const trierLandmarksLayer = document.getElementById("trierLandmarksLayer");
+    const worldFilterBar = document.getElementById("worldFilterBar");
+    const trierFilterBar = document.getElementById("trierFilterBar");
+    const viewSwitchBtn = document.getElementById("viewSwitchBtn");
     const mapStage = document.getElementById("mapStage");
     const markersLayer = document.getElementById("markersLayer");
     const zoomLabel = document.getElementById("zoomLabel");
@@ -903,7 +1148,8 @@
     const searchDropdown = document.getElementById("searchDropdown");
 
     function applyTransform() {
-      mapRoot.setAttribute("transform", `translate(${state.tx}, ${state.ty}) scale(${state.scale})`);
+      const target = state.view === "trier" ? trierRoot : mapRoot;
+      target.setAttribute("transform", `translate(${state.tx}, ${state.ty}) scale(${state.scale})`);
       zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
     }
 
@@ -949,10 +1195,226 @@
     }
 
     function resetView() {
-      state.scale = window.innerWidth <= 768 ? 1.25 : 1;
-      state.tx = window.innerWidth <= 768 ? -140 : 0;
-      state.ty = window.innerWidth <= 768 ? -40 : 0;
+      if (state.view === "trier") {
+        state.scale = window.innerWidth <= 768 ? 1.08 : 1;
+        state.tx = window.innerWidth <= 768 ? -60 : 0;
+        state.ty = 0;
+      } else {
+        state.scale = window.innerWidth <= 768 ? 1.25 : 1;
+        state.tx = window.innerWidth <= 768 ? -140 : 0;
+        state.ty = window.innerWidth <= 768 ? -40 : 0;
+      }
       applyTransform();
+    }
+
+    // ==================== 特里尔城市图渲染与视图切换 ====================
+    function renderTrierMap() {
+      trierZonesLayer.innerHTML = "";
+      TRIER_ZONES.forEach(z => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "trier-zone" + (state.selectedTrierId === z.id ? " selected" : ""));
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", z.poly);
+        path.setAttribute("fill", z.color);
+        path.setAttribute("fill-opacity", state.selectedTrierId === z.id ? "0.52" : "0.24");
+        path.setAttribute("stroke", state.selectedTrierId === z.id ? "var(--primary)" : z.color);
+        path.setAttribute("stroke-opacity", "0.85");
+        path.setAttribute("stroke-width", state.selectedTrierId === z.id ? "3" : "1.5");
+        g.appendChild(path);
+
+        // 区号
+        const tNum = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        tNum.setAttribute("x", z.cx);
+        tNum.setAttribute("y", z.cy - 6);
+        tNum.setAttribute("text-anchor", "middle");
+        tNum.setAttribute("font-size", "14");
+        tNum.setAttribute("font-weight", "800");
+        tNum.setAttribute("fill", "var(--text)");
+        tNum.setAttribute("stroke", "var(--halo)");
+        tNum.setAttribute("stroke-width", "3.5");
+        tNum.setAttribute("paint-order", "stroke");
+        tNum.textContent = z.num;
+        g.appendChild(tNum);
+
+        // 简称
+        const shortName = z.name.split("（")[0];
+        const tName = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        tName.setAttribute("x", z.cx);
+        tName.setAttribute("y", z.cy + 12);
+        tName.setAttribute("text-anchor", "middle");
+        tName.setAttribute("font-size", "11.5");
+        tName.setAttribute("font-weight", "600");
+        tName.setAttribute("fill", "var(--text)");
+        tName.setAttribute("stroke", "var(--halo)");
+        tName.setAttribute("stroke-width", "3");
+        tName.setAttribute("paint-order", "stroke");
+        tName.textContent = shortName;
+        g.appendChild(tName);
+
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectTrierZone(z.id, false);
+        });
+        trierZonesLayer.appendChild(g);
+      });
+
+      trierLandmarksLayer.innerHTML = "";
+      TRIER_LANDMARKS.forEach(lm => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "marker-group");
+        g.setAttribute("transform", `translate(${lm.x}, ${lm.y})`);
+
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("r", "4.5");
+        dot.setAttribute("fill", "#f59e0b");
+        dot.setAttribute("stroke", "#78350f");
+        dot.setAttribute("stroke-width", "1.4");
+        g.appendChild(dot);
+
+        const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        lbl.setAttribute("y", "16");
+        lbl.setAttribute("text-anchor", "middle");
+        lbl.setAttribute("font-size", "10.5");
+        lbl.setAttribute("font-weight", "700");
+        lbl.setAttribute("fill", "var(--gold)");
+        lbl.setAttribute("stroke", "var(--halo)");
+        lbl.setAttribute("stroke-width", "3");
+        lbl.setAttribute("paint-order", "stroke");
+        lbl.textContent = "★ " + lm.label;
+        g.appendChild(lbl);
+
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectTrierZone(lm.zoneId, true);
+        });
+        trierLandmarksLayer.appendChild(g);
+      });
+    }
+
+    function renderTrierOverview() {
+      detailPane.innerHTML = `
+        <button id="backToWorldBtn" class="btn-primary-pill">← 返回大世界地图</button>
+        <div class="card">
+          <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:5px">特里尔城市导览（20区）</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.6">
+            因蒂斯共和国首都，城墙内共划分 <strong>20个行政区</strong>，塞伦佐河横贯东西：<br/>
+            • <strong>北岸</strong>：政治、金融、艺术与教堂中心（林荫大道区、歌剧院区、大教堂区、广场区等）。<br/>
+            • <strong>南岸</strong>：大学、天文台、植物园与平民市井（纪念堂区、天文台区、老实人市场区等）。<br/>
+            • <strong>地下特里尔</strong>：城市地底纵横着庞大的地下墓穴与第四纪遗迹（主要入口位于6区天文台区）。
+          </div>
+        </div>
+        <div style="font-size:12px;font-weight:700;margin:10px 0 8px">快速跳转热门区域</div>
+        <div class="jump-grid">
+          ${["t13","t5","t6","t14","t8","t9","t16","t18"].map(id => {
+            const z = TRIER_ZONES.find(x => x.id === id);
+            return `<button class="jump-btn" data-tzone="${z.id}">
+              <div style="font-size:12.5px;font-weight:700">${z.num} · ${z.name.split("（")[0]}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px">${z.bank}</div>
+            </button>`;
+          }).join("")}
+        </div>
+      `;
+      document.getElementById("backToWorldBtn").addEventListener("click", enterWorldView);
+      detailPane.querySelectorAll("[data-tzone]").forEach(btn => {
+        btn.addEventListener("click", () => selectTrierZone(btn.dataset.tzone, true));
+      });
+    }
+
+    function renderTrierZoneDetail(z) {
+      detailPane.innerHTML = `
+        <button id="backToWorldBtn" class="btn-primary-pill">← 返回大世界地图</button>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+          <div>
+            <div style="font-size:16px;font-weight:700">${z.num} · ${z.name}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">特里尔 · ${z.bank}</div>
+          </div>
+          <button id="focusZoneBtn" class="icon-btn">🎯 定位</button>
+        </div>
+        <div style="margin-bottom:10px">
+          <span class="badge badge-b2">特里尔行政区 · 纯地理无剧透</span>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:700;margin-bottom:4px">区域风貌</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.6">${z.desc}</div>
+        </div>
+        <div class="card card-gold">
+          <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px">★ 代表地标与街道</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${z.landmarks.map(lm => `<span style="font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);color:var(--text)">${lm}</span>`).join("")}
+          </div>
+        </div>
+        <button id="backTrierOverview" class="btn-block">查看特里尔全城概览</button>
+      `;
+      document.getElementById("backToWorldBtn").addEventListener("click", enterWorldView);
+      document.getElementById("focusZoneBtn").addEventListener("click", () => {
+        const s = Math.max(state.scale, 1.6);
+        state.scale = s;
+        state.tx = 800 - z.cx * s;
+        state.ty = (window.innerWidth <= 768 ? 380 : 480) - z.cy * s;
+        applyTransform();
+        if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
+      });
+      document.getElementById("backTrierOverview").addEventListener("click", () => {
+        state.selectedTrierId = null;
+        renderTrierMap();
+        renderTrierOverview();
+      });
+    }
+
+    function selectTrierZone(zoneId, shouldFocus) {
+      const z = TRIER_ZONES.find(x => x.id === zoneId);
+      if (!z) return;
+      state.selectedTrierId = zoneId;
+      switchTab("detail");
+      renderTrierZoneDetail(z);
+      renderTrierMap();
+      if (shouldFocus) {
+        const s = Math.max(state.scale, window.innerWidth <= 768 ? 1.55 : 1.45);
+        state.scale = s;
+        state.tx = 800 - z.cx * s;
+        state.ty = (window.innerWidth <= 768 ? 380 : 480) - z.cy * s;
+        applyTransform();
+      }
+      sidePanel.classList.add("mobile-open");
+    }
+
+    function enterTrierView() {
+      state.view = "trier";
+      mapRoot.style.display = "none";
+      trierRoot.style.display = "inline";
+      worldFilterBar.style.display = "none";
+      trierFilterBar.style.display = "flex";
+      viewSwitchBtn.textContent = "🌍 大世界";
+      searchInput.placeholder = "搜特里尔区号/地标(如:市场区/8区)...";
+      renderTrierMap();
+      if (state.selectedTrierId) {
+        const z = TRIER_ZONES.find(x => x.id === state.selectedTrierId);
+        if (z) renderTrierZoneDetail(z); else renderTrierOverview();
+      } else {
+        renderTrierOverview();
+      }
+      switchTab("detail");
+      resetView();
+      if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
+    }
+
+    function enterWorldView() {
+      state.view = "world";
+      trierRoot.style.display = "none";
+      mapRoot.style.display = "inline";
+      trierFilterBar.style.display = "none";
+      worldFilterBar.style.display = "flex";
+      viewSwitchBtn.textContent = "🏙 特里尔";
+      searchInput.placeholder = "搜城市/海域/事件...";
+      renderMarkers();
+      if (state.selectedId) {
+        const p = PLACES.find(x => x.id === state.selectedId);
+        if (p) renderDetail(p); else renderOverview();
+      } else {
+        renderOverview();
+      }
+      resetView();
     }
 
     // 渲染标记
@@ -1111,6 +1573,7 @@
           <button id="focusBtn" class="icon-btn">🎯 定位</button>
         </div>
         <div style="margin-bottom:10px">${badge}</div>
+        ${place.id === "trier" ? `<button id="enterTrierBtn" class="btn-primary-pill">🗺️ 进入特里尔 20 区城市细分图</button>` : ""}
         <div class="card">
           <div style="font-size:12px;font-weight:700;margin-bottom:4px">地理简介</div>
           <div style="font-size:12px;color:var(--muted);line-height:1.6">${place.desc}</div>
@@ -1118,6 +1581,8 @@
         ${evHtml}
         <button id="backBtn" class="btn-block">返回大世界概览</button>
       `;
+      const enterTrierBtn = document.getElementById("enterTrierBtn");
+      if (enterTrierBtn) enterTrierBtn.addEventListener("click", enterTrierView);
       document.getElementById("focusBtn").addEventListener("click", () => {
         focusPlace(place);
         if (window.innerWidth <= 768) sidePanel.classList.remove("mobile-open");
@@ -1338,6 +1803,8 @@
     document.getElementById("tabDetail").addEventListener("click", () => switchTab("detail"));
     document.getElementById("tabTimeline").addEventListener("click", () => switchTab("timeline"));
     document.getElementById("tabLore").addEventListener("click", () => switchTab("lore"));
+    viewSwitchBtn.addEventListener("click", () => state.view === "world" ? enterTrierView() : enterWorldView());
+    document.getElementById("backWorldChip").addEventListener("click", enterWorldView);
     document.getElementById("openPanelBtn").addEventListener("click", () => sidePanel.classList.toggle("mobile-open"));
     document.getElementById("closePanelBtn").addEventListener("click", () => sidePanel.classList.remove("mobile-open"));
     document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(1.24));
@@ -1358,7 +1825,6 @@
 
     mapStage.addEventListener("pointerdown", (e) => {
       if (e.target.closest(".marker-group") || e.target.closest("button")) return;
-      mapStage.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) {
         lastPanX = e.clientX;
@@ -1410,10 +1876,40 @@
     mapStage.addEventListener("pointerup", endPointer);
     mapStage.addEventListener("pointercancel", endPointer);
 
-    // 搜索
+    // 搜索（同时支持大世界与特里尔 20 区）
     searchInput.addEventListener("input", () => {
       const q = searchInput.value.trim().toLowerCase();
       if (!q) { searchDropdown.classList.remove("open"); return; }
+
+      if (state.view === "trier") {
+        const hits = TRIER_ZONES.filter(z =>
+          z.num.toLowerCase().includes(q) ||
+          z.name.toLowerCase().includes(q) ||
+          z.bank.toLowerCase().includes(q) ||
+          z.desc.toLowerCase().includes(q) ||
+          z.landmarks.some(lm => lm.toLowerCase().includes(q))
+        );
+        if (!hits.length) {
+          searchDropdown.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--muted)">未找到匹配的特里尔区域或地标</div>`;
+        } else {
+          searchDropdown.innerHTML = hits.map(z => `
+            <button class="search-item" data-tz="${z.id}">
+              <div class="search-item-title">${z.num} · ${z.name}</div>
+              <div class="search-item-sub">${z.bank} · ${z.landmarks[0]}</div>
+            </button>
+          `).join("");
+          searchDropdown.querySelectorAll("[data-tz]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              selectTrierZone(btn.dataset.tz, true);
+              searchDropdown.classList.remove("open");
+              searchInput.value = "";
+            });
+          });
+        }
+        searchDropdown.classList.add("open");
+        return;
+      }
+
       const hits = PLACES.filter(p => {
         const m1 = p.name.toLowerCase().includes(q) || p.region.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
         const m2 = (p.events || []).some(ev => ev.title.toLowerCase().includes(q) || ev.vol.toLowerCase().includes(q) || ev.summary.toLowerCase().includes(q));
